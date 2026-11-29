@@ -1,0 +1,23 @@
+{
+  "name": "kost-krisna-aji-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test tests/*.test.js",
+    "lint": "node --check src/app.js src/server.js src/auth.js src/db.js src/http.js src/validation.js src/routes/public.routes.js src/routes/admin.routes.js src/services/booking.service.js src/services/chat.service.js src/services/analytics.service.js scripts/seed.js"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "joi": "^18.0.1",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3"
+  }
+}

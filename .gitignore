@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+backend/uploads/*
+!backend/uploads/.gitkeep
+.opencode/
+.impeccable/
+.agents/
+/assets/
+graphify-out/
+*.log
+.DS_Store
