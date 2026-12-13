@@ -1,4 +1,9 @@
+import dotenv from 'dotenv'
 import pg from 'pg'
+
+if (!process.env.NODE_TEST_CONTEXT && !process.execArgv.includes('--test')) {
+  dotenv.config({ path: new URL('../.env', import.meta.url), quiet: true })
+}
 
 const { Pool } = pg
 
@@ -6,8 +11,16 @@ export const pool = process.env.DATABASE_URL
   ? new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+      connectionTimeoutMillis: 15000,
+      idleTimeoutMillis: 30000,
     })
   : null
+
+if (pool) {
+  pool.on('error', (error) => {
+    console.error('PostgreSQL pool error:', error.message)
+  })
+}
 
 export async function withTransaction(callback, dbPool = pool) {
   if (!dbPool) throw new Error('DATABASE_URL belum dikonfigurasi')

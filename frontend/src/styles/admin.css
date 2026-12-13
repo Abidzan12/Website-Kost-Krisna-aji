@@ -874,3 +874,247 @@ td small {
 .media-remove:hover {
   background: #991b1b;
 }
+
+
+/* Tenant Search & Sort Toolbar (Revisi 2) */
+.tenant-toolbar {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tenant-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-search-field,
+.admin-sort-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-search-field:focus-within,
+.admin-sort-field:focus-within {
+  border-color: var(--blue);
+}
+
+.admin-search-field input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  min-width: 210px;
+  font-size: 13px;
+}
+
+.admin-sort-field select {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.search-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.search-clear-btn:hover {
+  color: var(--ink);
+}
+
+/* Compact Analytics KPIs (Revisi 3) */
+.analytics-kpis-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.monthly-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+  .analytics-kpis-compact {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-search-field input {
+    min-width: 160px;
+  }
+}
+
+/* WhatsApp Template Button & Modal (Revisi 4) */
+.small-button.wa-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #15803d;
+}
+
+.small-button.wa-trigger:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+}
+
+.wa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.wa-modal-card {
+  width: min(100%, 560px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.wa-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wa-modal-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #15803d;
+  margin-bottom: 4px;
+}
+
+.wa-modal-header h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  color: var(--navy);
+}
+
+.wa-modal-header small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.wa-modal-close {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.wa-modal-close:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.wa-template-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.wa-template-tab {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-ground);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.wa-template-tab strong {
+  font-size: 13px;
+  color: var(--navy);
+}
+
+.wa-template-tab span {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.wa-template-tab.active {
+  border-color: #15803d;
+  background: #ecfdf5;
+}
+
+.wa-preview-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.wa-preview-field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+  resize: vertical;
+  outline: none;
+}
+
+.wa-preview-field textarea:focus {
+  border-color: var(--blue);
+}
+
+.wa-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wa-send-btn {
+  background: #15803d;
+}
+
+.wa-send-btn:hover:not(:disabled) {
+  background: #166534;
+}

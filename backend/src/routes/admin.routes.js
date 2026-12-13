@@ -294,7 +294,7 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
         ? [request.validatedQuery.lease_status]
         : []
       const result = await dbPool.query(
-        `SELECT t.*, r.room_number, r.price_monthly, (t.due_date - CURRENT_DATE)::int AS days_until_due FROM tenants t JOIN rooms r ON r.id = t.room_id ${values.length ? 'WHERE t.lease_status = $1' : ''} ORDER BY t.due_date`,
+        `SELECT t.*, r.room_number, r.price_monthly, b.booking_code, (t.due_date - CURRENT_DATE)::int AS days_until_due FROM tenants t JOIN rooms r ON r.id = t.room_id LEFT JOIN bookings b ON b.id = t.booking_id ${values.length ? 'WHERE t.lease_status = $1' : ''} ORDER BY t.due_date`,
         values,
       )
       success(response, 'Daftar penyewa berhasil dimuat', result.rows)

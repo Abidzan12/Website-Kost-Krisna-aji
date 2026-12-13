@@ -37,9 +37,13 @@ export function AdminAnalytics() {
 
   if (loading) return <AdminPageLoading />
 
-  const occupancy = data?.total_rooms
-    ? Math.round((data.occupied_rooms / data.total_rooms) * 100)
-    : 0
+  const totalRooms = data?.total_rooms || 0
+  const occupiedRooms = data?.occupied_rooms || 0
+  const occupancy = totalRooms ? Math.round((occupiedRooms / totalRooms) * 100) : 0
+  const totalBookings = data?.total_bookings || 0
+  const approvedBookings = data?.approved_bookings || 0
+  const conversionRate = totalBookings ? Math.round((approvedBookings / totalBookings) * 100) : 0
+
   const maxMonthly = Math.max(...(data?.monthly || []).map((item) => item.total), 1)
   const maxChannel = Math.max(...(data?.channels || []).map((item) => item.total), 1)
   const embedSrc = streamlitBaseUrl
@@ -50,7 +54,7 @@ export function AdminAnalytics() {
     <>
       <AdminHeader
         breadcrumb="Kost Krisna Aji / Laporan"
-        title="Analytics"
+        title="Analitik Ringkas"
         action={
           <>
             <button type="button" className="button secondary" onClick={reload}>
@@ -58,7 +62,7 @@ export function AdminAnalytics() {
             </button>
             <button type="button" className="button primary" disabled={exporting} onClick={exportCsv}>
               <Download size={16} aria-hidden="true" />{' '}
-              {exporting ? 'Menyiapkan CSV...' : 'Unduh CSV Operasional'}
+              {exporting ? 'Menyiapkan CSV...' : 'Unduh CSV'}
             </button>
           </>
         }
@@ -66,41 +70,28 @@ export function AdminAnalytics() {
 
       {(error || exportError) && <Alert>{error || exportError}</Alert>}
 
-      <div className="kpi-grid analytics-kpis">
-        <Kpi label="Okupansi" value={`${occupancy}%`} />
+      <div className="kpi-grid analytics-kpis-compact">
         <Kpi
-          label="Pendapatan aktif / bulan"
-          value={`Rp ${formatPrice(data?.active_monthly_revenue)}`}
+          label="Tingkat Okupansi"
+          value={`${occupancy}%`}
+          detail={`${occupiedRooms} dari ${totalRooms} kamar terisi`}
         />
-        <Kpi label="Booking disetujui" value={data?.approved_bookings} />
-        <Kpi label="Total pengajuan" value={data?.total_bookings} />
+        <Kpi
+          label="Estimasi Pendapatan / Bulan"
+          value={`Rp ${formatPrice(data?.active_monthly_revenue)}`}
+          detail={`Sudah lunas: Rp ${formatPrice(data?.paid_monthly_revenue)}`}
+        />
+        <Kpi
+          label="Konversi Pengajuan"
+          value={`${conversionRate}%`}
+          detail={`${approvedBookings} disetujui dari ${totalBookings} pengajuan`}
+        />
       </div>
 
       <div className="admin-columns">
         <section className="admin-card">
           <div className="card-heading">
-            <h2>Konversi pengajuan</h2>
-            <span>Semua waktu</span>
-          </div>
-          <div className="conversion-list">
-            <div>
-              <span>Disetujui</span>
-              <strong>{data?.approved_bookings || 0}</strong>
-            </div>
-            <div>
-              <span>Menunggu</span>
-              <strong>{data?.pending_bookings || 0}</strong>
-            </div>
-            <div>
-              <span>Ditolak</span>
-              <strong>{data?.rejected_bookings || 0}</strong>
-            </div>
-          </div>
-        </section>
-
-        <section className="admin-card">
-          <div className="card-heading">
-            <h2>Pengajuan per bulan</h2>
+            <h2>Tren Sewa / Booking Bulanan</h2>
             <span>6 bulan terakhir</span>
           </div>
           {data?.monthly?.length ? (
@@ -110,62 +101,58 @@ export function AdminAnalytics() {
                 .reverse()
                 .map((item) => (
                   <div className="monthly-column" key={item.month}>
+                    <span className="monthly-value tabular">{item.total}</span>
                     <div
                       className="monthly-bar"
-                      style={{ height: `${Math.max(10, (item.total / maxMonthly) * 100)}%` }}
-                      title={`${item.total} pengajuan`}
+                      style={{ height: `${Math.max(12, (item.total / maxMonthly) * 100)}%` }}
+                      title={`${item.month}: ${item.total} pengajuan`}
                     />
-                    <span>{item.month.slice(5)}</span>
+                    <span>{item.month}</span>
                   </div>
                 ))}
             </div>
           ) : (
             <EmptyState
-              title="Belum ada pengajuan"
-              detail="Grafik akan muncul setelah ada data booking."
+              title="Belum ada data bulanan"
+              detail="Grafik akan muncul otomatis setelah ada transaksi sewa."
+            />
+          )}
+        </section>
+
+        <section className="admin-card">
+          <div className="card-heading">
+            <h2>Efektivitas Kanal Promosi</h2>
+            <span>Total pengajuan masuk</span>
+          </div>
+          {data?.channels?.length ? (
+            <div className="channel-list">
+              {data.channels.map((item) => (
+                <div className="channel-row" key={item.promo_source}>
+                  <span>{item.promo_source}</span>
+                  <div>
+                    <i style={{ width: `${Math.max(6, (item.total / maxChannel) * 100)}%` }} />
+                  </div>
+                  <strong className="tabular">{item.total}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="Belum ada data kanal"
+              detail="Sumber promosi muncul saat pengunjung mengirim pengajuan."
             />
           )}
         </section>
       </div>
 
-      <section className="admin-card">
-        <div className="card-heading">
-          <h2>Kanal promosi</h2>
-          <span>Jumlah pengajuan masuk</span>
-        </div>
-        {data?.channels?.length ? (
-          <div className="channel-list">
-            {data.channels.map((item) => (
-              <div className="channel-row" key={item.promo_source}>
-                <span>{item.promo_source}</span>
-                <div>
-                  <i style={{ width: `${Math.max(5, (item.total / maxChannel) * 100)}%` }} />
-                </div>
-                <strong>{item.total}</strong>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title="Belum ada data kanal"
-            detail="Sumber promosi akan muncul setelah pengunjung mengirim booking."
-          />
-        )}
-      </section>
-
-      <section className="admin-card">
-        <div className="card-heading">
-          <h2>Dasbor Streamlit (Data Science)</h2>
-          {streamlitBaseUrl ? (
+      {streamlitBaseUrl && (
+        <section className="admin-card">
+          <div className="card-heading">
+            <h2>Dasbor Lanjutan (Streamlit)</h2>
             <a href={streamlitBaseUrl} target="_blank" rel="noreferrer">
               Buka di tab baru <ExternalLink size={14} aria-hidden="true" />
             </a>
-          ) : (
-            <span>Belum terhubung</span>
-          )}
-        </div>
-
-        {streamlitBaseUrl ? (
+          </div>
           <div className="streamlit-frame-wrap">
             <iframe
               className="streamlit-frame"
@@ -174,14 +161,8 @@ export function AdminAnalytics() {
               loading="lazy"
             />
           </div>
-        ) : (
-          <Alert type="info">
-            URL dasbor Streamlit (<code>VITE_STREAMLIT_DASHBOARD_URL</code>) belum diatur. Gunakan
-            tombol <strong>Unduh CSV Operasional</strong> di kanan atas untuk mengunggah data
-            terbaru ke aplikasi Streamlit tim Data Science.
-          </Alert>
-        )}
-      </section>
+        </section>
+      )}
     </>
   )
 }

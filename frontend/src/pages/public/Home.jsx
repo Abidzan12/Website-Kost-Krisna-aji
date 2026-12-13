@@ -5,11 +5,11 @@ import {
   BedDouble,
   CalendarCheck2,
   Check,
-  CheckCircle2,
   Clock,
   KeyRound,
   MapPin,
   Maximize2,
+  MessageCircle,
   MessageSquare,
   RefreshCw,
   ShieldCheck,
@@ -20,26 +20,15 @@ import { PageFrame } from '../../components/PageFrame'
 import { RoomPhoto } from '../../components/RoomPhoto'
 import { useRooms } from '../../hooks/useRooms'
 import { formatPrice } from '../../utils/format'
+import { buildPublicWhatsAppUrl } from '../../utils/whatsapp'
 import '../../styles/home.css'
-
-const ROOM_PLATES = [
-  '/assets/plates/room-thumb-1.png',
-  '/assets/plates/room-thumb-2.png',
-  '/assets/plates/room-thumb-3.png',
-]
-
-const HERO_TABS = [
-  { key: 'ALL', label: 'Semua Tipe' },
-  { key: 'deluxe', label: 'Deluxe AC' },
-  { key: 'standard', label: 'Standard AC' },
-]
 
 const BENEFITS = [
   {
     icon: ShieldCheck,
     tone: 'blue',
     title: 'Tarif Jelas & Transparan',
-    description: 'Harga bulanan tampil langsung sesuai data kamar tanpa biaya tersembunyi.',
+    description: 'Harga bulanan dan paket 3 bulan tampil langsung tanpa biaya tersembunyi.',
   },
   {
     icon: MessageSquare,
@@ -51,7 +40,7 @@ const BENEFITS = [
     icon: CalendarCheck2,
     tone: 'amber',
     title: 'Survei & Booking Mudah',
-    description: 'Pilih unit yang tersedia, isi formulir singkat, lalu konfirmasi lewat WhatsApp.',
+    description: 'Isi formulir singkat untuk jadwal survei atau booking, lalu konfirmasi lewat WhatsApp.',
   },
 ]
 
@@ -64,44 +53,29 @@ const INCLUDED_FEATURES = [
   'Area parkir motor & mobil',
 ]
 
-function resolveRoomPhoto(room, index) {
-  if (room.imageUrl) return room.imageUrl
-  if (room.image && !room.image.includes('images.unsplash.com')) return room.image
-  return ROOM_PLATES[index % ROOM_PLATES.length]
+function resolveShowcasePhoto(room) {
+  if (room?.image && !room.image.includes('images.unsplash.com')) return room.image
+  return '/assets/plates/room-thumb-1.png'
 }
 
 export function Home() {
   const navigate = useNavigate()
-  const { rooms, summary, loading, error, reload } = useRooms()
+  const { rooms, loading, error, reload } = useRooms()
   const [chatOpen, setChatOpen] = useState(false)
-  const [selectedTier, setSelectedTier] = useState('ALL')
 
-  const availableRooms = useMemo(
-    () => rooms.filter((room) => room.status === 'AVAILABLE'),
-    [rooms],
-  )
+  const featuredRoom = useMemo(() => {
+    if (!rooms.length) return null
+    return rooms.find((room) => room.status === 'AVAILABLE') || rooms[0]
+  }, [rooms])
 
-  const filteredRooms = useMemo(() => {
-    if (selectedTier === 'ALL') return availableRooms
-    return availableRooms.filter((room) =>
-      String(room.type || '').toLowerCase().includes(selectedTier),
-    )
-  }, [availableRooms, selectedTier])
-
-  const showcaseRooms = useMemo(() => filteredRooms.slice(0, 4), [filteredRooms])
-
-  const minPrice = useMemo(() => {
-    const source = filteredRooms.length ? filteredRooms : rooms
-    if (!source.length) return 1250000
-    return Math.min(...source.map((room) => Number(room.price) || 1250000))
-  }, [filteredRooms, rooms])
-
-  const selectedTierLabel =
-    selectedTier === 'deluxe'
-      ? 'Deluxe AC (4 × 4 m)'
-      : selectedTier === 'standard'
-        ? 'Standard AC (3 × 4 m)'
-        : 'Deluxe AC & Standard AC'
+  const roomType = featuredRoom?.type || 'Standard AC'
+  const roomSize = featuredRoom?.size || '3 × 4 m'
+  const monthlyPrice = featuredRoom?.price || 1500000
+  const quarterlyPrice = featuredRoom?.priceQuarterly || 4200000
+  const facilities = featuredRoom?.features?.length ? featuredRoom.features : INCLUDED_FEATURES
+  const description =
+    featuredRoom?.description ||
+    'Kamar ber-AC siap huni dengan kamar mandi dalam, Wi-Fi 100 Mbps, dan perabot lengkap untuk keseharian yang tenang di kawasan Kaliurang.'
 
   return (
     <PageFrame chatOpen={chatOpen} onChatOpenChange={setChatOpen}>
@@ -122,45 +96,31 @@ export function Home() {
                 Hunian Nyaman, <span>Pilihan Tepat</span> di Kaliurang.
               </h1>
               <p className="lp-hero-lead">
-                Kamar kost ber-AC siap huni dengan kamar mandi dalam, Wi-Fi 100 Mbps, dan suasana
-                halaman asri. Cek ketersediaan unit secara langsung dan jadwalkan survei tanpa
+                Kamar kost {roomType} siap huni dengan kamar mandi dalam, Wi-Fi 100 Mbps, dan
+                suasana halaman asri. Jadwalkan survei atau ajukan booking secara langsung tanpa
                 ribet.
               </p>
             </div>
 
             <div className="lp-search-dock">
-              <div className="lp-dock-tabs" role="tablist" aria-label="Filter tipe kamar">
-                {HERO_TABS.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedTier === tab.key}
-                    className={selectedTier === tab.key ? 'lp-dock-tab active' : 'lp-dock-tab'}
-                    onClick={() => setSelectedTier(tab.key)}
-                  >
-                    <BedDouble size={15} aria-hidden="true" />
-                    <span>{tab.label}</span>
-                  </button>
-                ))}
-              </div>
-
               <div className="lp-dock-bar">
                 <div className="lp-dock-field">
                   <span>Tipe Kamar</span>
-                  <strong>{selectedTierLabel}</strong>
-                </div>
-                <div className="lp-dock-field">
-                  <span>Ketersediaan Live</span>
-                  <strong className="tabular">
-                    {loading
-                      ? 'Memuat...'
-                      : `${filteredRooms.length} dari ${summary.total} kamar tersedia`}
+                  <strong>
+                    {roomType} ({roomSize})
                   </strong>
                 </div>
                 <div className="lp-dock-field">
-                  <span>Tarif Mulai</span>
-                  <strong className="tabular">Rp {formatPrice(minPrice)} / bln</strong>
+                  <span>Tarif Bulanan</span>
+                  <strong className="tabular">
+                    {loading ? 'Memuat...' : `Rp ${formatPrice(monthlyPrice)} / bln`}
+                  </strong>
+                </div>
+                <div className="lp-dock-field">
+                  <span>Paket 3 Bulan</span>
+                  <strong className="tabular">
+                    {loading ? 'Memuat...' : `Rp ${formatPrice(quarterlyPrice)} / 3 bln`}
+                  </strong>
                 </div>
                 <div className="lp-dock-field">
                   <span>Jam Survei</span>
@@ -169,9 +129,9 @@ export function Home() {
                 <button
                   type="button"
                   className="lp-dock-submit"
-                  onClick={() => navigate('/rooms')}
+                  onClick={() => navigate('/book')}
                 >
-                  Cari Kamar <ArrowRight size={16} aria-hidden="true" />
+                  Ajukan Booking <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -201,11 +161,11 @@ export function Home() {
           <div className="lp-container">
             <div className="lp-section-head">
               <div>
-                <p className="lp-section-kicker">PILIHAN KAMAR TERSEDIA</p>
-                <h2 id="featured-heading">Kamar yang Siap Dihuni Saat Ini</h2>
+                <p className="lp-section-kicker">TIPE KAMAR KOST KRISNA AJI</p>
+                <h2 id="featured-heading">Satu Tipe Kamar Lengkap, Siap Huni</h2>
               </div>
               <Link className="lp-text-link" to="/rooms">
-                Lihat semua kamar <ArrowRight size={16} aria-hidden="true" />
+                Lihat detail fasilitas <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
 
@@ -218,88 +178,76 @@ export function Home() {
               </div>
             )}
 
-            {loading ? (
-              <div className="lp-cards-grid" aria-busy="true" aria-label="Memuat kamar tersedia">
-                {[0, 1, 2, 3].map((item) => (
-                  <div key={item} className="lp-room-card preview-skeleton">
-                    <div className="skeleton-media" />
-                    <div className="skeleton-body">
-                      <div className="skeleton-line short" />
-                      <div className="skeleton-line medium" />
-                      <div className="skeleton-line long" />
-                    </div>
+            <article className="single-room-showcase">
+              <div className="single-room-media">
+                <RoomPhoto
+                  src={resolveShowcasePhoto(featuredRoom)}
+                  alt={`Interior kamar ${roomType} Kost Krisna Aji`}
+                  roomNumber={roomType}
+                />
+              </div>
+
+              <div className="single-room-body">
+                <div className="single-room-header">
+                  <span className="lp-room-type">
+                    <BedDouble size={14} aria-hidden="true" /> Tipe Utama
+                  </span>
+                  <h3>{roomType}</h3>
+                  <p>{description}</p>
+                </div>
+
+                <div className="single-room-pricing">
+                  <div className="pricing-pill">
+                    <span>Sewa Bulanan</span>
+                    <strong className="tabular">
+                      Rp {formatPrice(monthlyPrice)}
+                      <small> / bulan</small>
+                    </strong>
                   </div>
-                ))}
-              </div>
-            ) : showcaseRooms.length > 0 ? (
-              <div className="lp-cards-grid">
-                {showcaseRooms.map((room, index) => (
-                  <article key={room.id} className="lp-room-card">
-                    <Link to={`/rooms/${room.id}`} className="lp-room-media">
-                      <RoomPhoto
-                        src={resolveRoomPhoto(room, index)}
-                        alt={`Interior kamar ${room.number} tipe ${room.type}`}
-                        roomNumber={room.number}
-                      />
-                      <span className="lp-status-pill">
-                        <CheckCircle2 size={13} aria-hidden="true" /> Tersedia
-                      </span>
-                    </Link>
-
-                    <div className="lp-room-body">
-                      <div className="lp-room-top">
-                        <h3>Kamar {room.number}</h3>
-                        <span className="lp-room-type">{room.type}</span>
-                      </div>
-
-                      <div className="lp-room-meta">
-                        <span>
-                          <Maximize2 size={13} aria-hidden="true" /> {room.size}
-                        </span>
-                        <span>
-                          <Wifi size={13} aria-hidden="true" /> Wi-Fi 100 Mbps
-                        </span>
-                      </div>
-
-                      <div className="lp-room-bottom">
-                        <div className="lp-room-price">
-                          <small>mulai dari</small>
-                          <strong className="tabular">Rp {formatPrice(room.price)}</strong>
-                        </div>
-                        <Link className="lp-card-cta" to={`/book/${room.id}`}>
-                          Booking <ArrowRight size={14} aria-hidden="true" />
-                        </Link>
-                      </div>
+                  {quarterlyPrice && (
+                    <div className="pricing-pill highlight">
+                      <span>Paket Hemat 3 Bulan</span>
+                      <strong className="tabular">
+                        Rp {formatPrice(quarterlyPrice)}
+                        <small> / 3 bulan</small>
+                      </strong>
                     </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="preview-empty">
-                <BedDouble size={28} aria-hidden="true" />
-                <h3>Belum ada kamar tersedia untuk filter ini</h3>
-                <p>
-                  Coba pilih tab Semua Tipe di atas, lihat katalog lengkap, atau tanyakan estimasi
-                  kamar kosong lewat Asisten AI.
-                </p>
-                <div className="preview-empty-actions">
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() => setSelectedTier('ALL')}
-                  >
-                    Tampilkan Semua Tipe
-                  </button>
-                  <button
-                    type="button"
+                  )}
+                </div>
+
+                <div className="lp-room-meta">
+                  <span>
+                    <Maximize2 size={14} aria-hidden="true" /> Luas {roomSize}
+                  </span>
+                  <span>
+                    <Wifi size={14} aria-hidden="true" /> Wi-Fi 100 Mbps
+                  </span>
+                </div>
+
+                <ul className="single-room-features">
+                  {facilities.map((feature) => (
+                    <li key={feature}>
+                      <Check size={15} aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="single-room-actions">
+                  <Link className="button primary" to="/book">
+                    Booking / Jadwalkan Survei <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                  <a
                     className="button secondary"
-                    onClick={() => setChatOpen(true)}
+                    href={buildPublicWhatsAppUrl('inquiry')}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
-                    <MessageSquare size={16} aria-hidden="true" /> Tanya Asisten AI
-                  </button>
+                    <MessageCircle size={16} aria-hidden="true" /> Tanya via WhatsApp
+                  </a>
                 </div>
               </div>
-            )}
+            </article>
           </div>
         </section>
 
@@ -341,23 +289,25 @@ export function Home() {
               <figure className="lp-gallery-main">
                 <img
                   src="/assets/plates/room-thumb-1.png"
-                  alt="Kamar Deluxe AC Kost Krisna Aji dengan pencahayaan alami"
+                  alt="Kamar Standard AC Kost Krisna Aji dengan pencahayaan alami"
                   loading="lazy"
                 />
                 <figcaption>
-                  <strong>Deluxe AC · 4 × 4 m</strong>
-                  <span>Ruang kerja nyaman &amp; bukaan cahaya alami</span>
+                  <strong>
+                    {roomType} · {roomSize}
+                  </strong>
+                  <span>Ruang nyaman dengan bukaan cahaya alami</span>
                 </figcaption>
               </figure>
               <figure className="lp-gallery-side">
                 <img
                   src="/assets/plates/room-thumb-2.png"
-                  alt="Kamar Standard AC Kost Krisna Aji yang rapi dan siap huni"
+                  alt="Interior rapi kamar Standard AC Kost Krisna Aji"
                   loading="lazy"
                 />
                 <figcaption>
-                  <strong>Standard AC · 3 × 4 m</strong>
-                  <span>Efisien dengan kamar mandi dalam</span>
+                  <strong>Siap Huni · Perabot Lengkap</strong>
+                  <span>Kasur, meja belajar, lemari &amp; kamar mandi dalam</span>
                 </figcaption>
               </figure>
             </div>
@@ -372,22 +322,27 @@ export function Home() {
                   <KeyRound size={24} aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 id="cta-heading">Siap Menemukan Kamar yang Tepat?</h2>
+                  <h2 id="cta-heading">Siap Menjadwalkan Survei atau Booking?</h2>
                   <p>
                     Kunjungi langsung di Jl. Kaliurang, Dayu, Sleman (
-                    <Clock size={13} aria-hidden="true" /> 09.00 – 17.00 WIB) atau ajukan jadwal
-                    survei sekarang.
+                    <Clock size={13} aria-hidden="true" /> 09.00 – 17.00 WIB) atau hubungi pengelola
+                    lewat WhatsApp.
                   </p>
                 </div>
               </div>
 
               <div className="lp-cta-actions">
-                <Link className="lp-cta-primary" to="/rooms">
-                  Lihat Kamar Tersedia <ArrowRight size={16} aria-hidden="true" />
+                <Link className="lp-cta-primary" to="/book">
+                  Ajukan Booking / Survei <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <Link className="lp-cta-ghost" to="/lokasi">
-                  Buka Halaman Lokasi
-                </Link>
+                <a
+                  className="lp-cta-ghost"
+                  href={buildPublicWhatsAppUrl('survey')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Chat WhatsApp
+                </a>
               </div>
             </div>
           </div>

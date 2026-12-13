@@ -71,7 +71,18 @@ export const schemas = {
       'number.max': 'Durasi sewa maksimal 24 bulan',
     }),
     promo_source: Joi.string()
-      .valid('Website', 'Instagram', 'Facebook', 'TikTok', 'Mamikos', 'Lainnya')
+      .valid(
+        'Website',
+        'Instagram',
+        'Facebook',
+        'TikTok',
+        'Mamikos',
+        'Lainnya',
+        'Google Maps',
+        'Lewat Depan Kos',
+        'Media Sosial',
+        'Teman',
+      )
       .required()
       .messages({
         'any.only': 'Sumber informasi tidak valid',

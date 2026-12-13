@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Check, Copy, MessageCircle, ShieldCheck } from 'lucide-react'
 import { api, apiFieldErrors, apiMessage } from '../../api'
 import { Alert } from '../../components/Alert'
 import { PageFrame } from '../../components/PageFrame'
 import { RoomPhoto } from '../../components/RoomPhoto'
 import { useRooms } from '../../hooks/useRooms'
 import { formatPrice, todayIso } from '../../utils/format'
+import { buildPublicWhatsAppUrl } from '../../utils/whatsapp'
 
 const FIELD_LABELS = {
   applicant_name: 'Nama lengkap',
@@ -23,9 +24,19 @@ const WHATSAPP_PATTERN = /^(\+62|62|0)8[1-9][0-9]{7,11}$/
 export function Booking() {
   const { roomId } = useParams()
   const { rooms, loading } = useRooms()
-  const room = rooms.find((item) => item.id === roomId)
   const today = todayIso()
   const errorSummaryRef = useRef(null)
+
+  const targetRoom = useMemo(() => {
+    if (!rooms.length) return null
+    if (roomId) {
+      const requested = rooms.find((item) => item.id === roomId)
+      if (requested && requested.status === 'AVAILABLE') return requested
+    }
+    return rooms.find((item) => item.status === 'AVAILABLE') || null
+  }, [rooms, roomId])
+
+  const showcaseRoom = targetRoom || rooms[0] || null
 
   const [form, setForm] = useState({
     applicant_name: '',
@@ -50,15 +61,41 @@ export function Booking() {
     }
   }
 
-  if (loading && !room) {
+  if (loading && !rooms.length) {
     return (
       <PageFrame>
-        <section className="empty-state">Memuat formulir...</section>
+        <section className="empty-state">Memuat formulir pengajuan...</section>
       </PageFrame>
     )
   }
 
-  if (!room || room.status !== 'AVAILABLE') return <Navigate to="/rooms" replace />
+  if (!loading && !targetRoom) {
+    return (
+      <PageFrame>
+        <section className="booking-success">
+          <h1>Seluruh unit Standard AC sedang penuh saat ini</h1>
+          <p>
+            Terima kasih atas minat Anda di Kost Krisna Aji. Saat ini seluruh kamar sedang terisi.
+            Silakan hubungi pengelola melalui WhatsApp agar kami dapat mengabarkan segera saat ada
+            unit yang kosong atau menjadwalkan kunjungan survei.
+          </p>
+          <div className="single-room-actions" style={{ justifyContent: 'center' }}>
+            <a
+              className="button primary"
+              href={buildPublicWhatsAppUrl('waitlist')}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={17} aria-hidden="true" /> Hubungi Pengelola via WhatsApp
+            </a>
+            <Link className="button secondary" to="/rooms">
+              Kembali ke informasi kamar
+            </Link>
+          </div>
+        </section>
+      </PageFrame>
+    )
+  }
 
   if (state.success) {
     const copyCode = async () => {
@@ -70,16 +107,24 @@ export function Booking() {
       }
     }
 
+    const confirmWaUrl = buildPublicWhatsAppUrl('booking_confirm', {
+      bookingCode: state.success.booking_code,
+      applicantName: form.applicant_name,
+      plannedDate: form.planned_date,
+      bookingType: form.booking_type,
+    })
+
     return (
       <PageFrame>
         <section className="booking-success">
           <span className="success-icon">
             <Check aria-hidden="true" />
           </span>
-          <h1>Pengajuan kamar {room.number} berhasil dikirim</h1>
+          <h1>Pengajuan kamar {showcaseRoom?.type || 'Standard AC'} berhasil dikirim</h1>
           <p>
             Data pengajuan Anda sudah disimpan. Pengelola akan menghubungi nomor WhatsApp Anda untuk
-            konfirmasi jadwal.
+            konfirmasi jadwal, atau Anda dapat langsung mengonfirmasi melalui tombol WhatsApp di
+            bawah.
           </p>
           <div className="booking-code-box">
             <strong>Kode referensi: {state.success.booking_code}</strong>
@@ -87,9 +132,17 @@ export function Booking() {
               <Copy size={13} aria-hidden="true" /> {copied ? 'Tersalin' : 'Salin'}
             </button>
           </div>
-          <div>
-            <Link className="button primary" to="/rooms">
-              Kembali ke katalog
+          <div className="single-room-actions" style={{ justifyContent: 'center' }}>
+            <a
+              className="button primary"
+              href={confirmWaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={17} aria-hidden="true" /> Konfirmasi via WhatsApp
+            </a>
+            <Link className="button secondary" to="/rooms">
+              Kembali ke informasi kamar
             </Link>
           </div>
         </section>
@@ -133,7 +186,7 @@ export function Booking() {
     try {
       const response = await api.post('/bookings', {
         ...form,
-        room_id: room.id,
+        room_id: targetRoom.id,
         duration_months: Number(form.duration_months),
       })
       setState({ loading: false, error: '', fieldErrors: {}, success: response.data.data })
@@ -153,15 +206,19 @@ export function Booking() {
   }
 
   const activeFieldErrors = Object.entries(state.fieldErrors).filter(([, msg]) => Boolean(msg))
+  const photoSrc =
+    showcaseRoom?.image && !showcaseRoom.image.includes('images.unsplash.com')
+      ? showcaseRoom.image
+      : '/assets/plates/room-thumb-1.png'
 
   return (
     <PageFrame>
       <section className="booking-layout">
         <div className="booking-aside">
-          <Link className="back-link" to={`/rooms/${room.id}`}>
-            <ArrowLeft size={16} aria-hidden="true" /> Kembali ke detail kamar
+          <Link className="back-link" to="/rooms">
+            <ArrowLeft size={16} aria-hidden="true" /> Kembali ke informasi kamar
           </Link>
-          <h1>Pengajuan kamar {room.number}</h1>
+          <h1>Pengajuan {showcaseRoom?.type || 'Standard AC'}</h1>
           <p>
             Isi data singkat berikut untuk menjadwalkan survei atau mengajukan booking. Pengajuan
             ini belum merupakan pembayaran atau kontrak sewa.
@@ -169,14 +226,17 @@ export function Booking() {
           <div className="booking-room">
             <div className="booking-room-thumb">
               <RoomPhoto
-                src={room.image}
-                alt={`Kamar ${room.number}`}
-                roomNumber={room.number}
+                src={photoSrc}
+                alt={`Kamar ${showcaseRoom?.type || 'Standard AC'}`}
+                roomNumber={showcaseRoom?.type || 'Standard AC'}
               />
             </div>
             <span>
-              <strong>{room.type}</strong>
-              <small>Rp {formatPrice(room.price)} / bulan</small>
+              <strong>{showcaseRoom?.type || 'Standard AC'}</strong>
+              <small>Rp {formatPrice(showcaseRoom?.price || 1500000)} / bulan</small>
+              {showcaseRoom?.priceQuarterly && (
+                <small>Paket 3 bulan: Rp {formatPrice(showcaseRoom.priceQuarterly)}</small>
+              )}
             </span>
           </div>
         </div>
@@ -301,10 +361,14 @@ export function Booking() {
               onChange={update}
             >
               <option>Website</option>
+              <option>Google Maps</option>
+              <option>Media Sosial</option>
               <option>Instagram</option>
               <option>Facebook</option>
               <option>TikTok</option>
               <option>Mamikos</option>
+              <option>Teman</option>
+              <option>Lewat Depan Kos</option>
               <option>Lainnya</option>
             </select>
           </label>

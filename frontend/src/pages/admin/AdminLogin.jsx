@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, BedDouble } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BedDouble } from 'lucide-react'
 import { api, apiMessage } from '../../api'
 import { Alert } from '../../components/Alert'
 
@@ -68,6 +68,11 @@ export function AdminLogin() {
           {state.loading ? 'Memeriksa kredensial...' : 'Masuk ke dashboard'}{' '}
           {!state.loading && <ArrowRight size={17} aria-hidden="true" />}
         </button>
+
+        <Link className="button secondary" to="/">
+          <ArrowLeft size={17} aria-hidden="true" />
+          Kembali ke beranda
+        </Link>
 
         <small className="demo-note">Akun demo lokal: admin / admin123</small>
       </form>

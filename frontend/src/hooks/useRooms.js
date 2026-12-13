@@ -33,25 +33,52 @@ export function useRooms({ status = '', search = '' } = {}) {
     const params = {}
     if (status && status !== 'ALL') params.status = status
     if (search && search.trim()) params.search = search.trim()
-    const response = await api.get('/rooms', { params })
-    return {
-      rooms: response.data.data.rooms.map(roomFromApi),
-      summary: response.data.data.summary,
-      loading: false,
-      error: '',
+
+    let lastError
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await api.get('/rooms', { params })
+        const rawRooms = response?.data?.data?.rooms
+        const rawSummary = response?.data?.data?.summary
+        if (!Array.isArray(rawRooms)) {
+          throw new Error('Format respons kamar tidak sesuai')
+        }
+        return {
+          rooms: rawRooms.map(roomFromApi),
+          summary: rawSummary || {
+            total: rawRooms.length,
+            available: rawRooms.filter((room) => room.status === 'AVAILABLE').length,
+            occupied: rawRooms.filter((room) => room.status === 'OCCUPIED').length,
+          },
+          loading: false,
+          error: '',
+        }
+      } catch (err) {
+        lastError = err
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1200))
+        }
+      }
     }
+    throw lastError
   }, [status, search])
+
+  const buildErrorMessage = (err) => {
+    const serverMessage = err?.response?.data?.message
+    if (serverMessage) return `${serverMessage}. Menampilkan katalog demo.`
+    return 'Server backend belum aktif (port 3001) atau database belum tersambung. Menampilkan katalog demo.'
+  }
 
   const reload = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: '' }))
     try {
       setState(await fetchFromApi())
-    } catch {
+    } catch (err) {
       setState({
         rooms: filterFallbackRooms({ status: status === 'ALL' ? '' : status, search }),
         summary: fallbackSummary,
         loading: false,
-        error: 'Database belum tersambung. Menampilkan katalog demo.',
+        error: buildErrorMessage(err),
       })
     }
   }, [fetchFromApi, search, status])
@@ -62,13 +89,13 @@ export function useRooms({ status = '', search = '' } = {}) {
       try {
         const next = await fetchFromApi()
         if (!cancelled) setState(next)
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setState({
             rooms: filterFallbackRooms({ status: status === 'ALL' ? '' : status, search }),
             summary: fallbackSummary,
             loading: false,
-            error: 'Database belum tersambung. Menampilkan katalog demo.',
+            error: buildErrorMessage(err),
           })
         }
       }

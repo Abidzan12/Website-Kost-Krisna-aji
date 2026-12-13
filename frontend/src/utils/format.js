@@ -39,6 +39,7 @@ export function roomFromApi(room) {
     number: room.room_number,
     type: room.room_type,
     price: room.price_monthly,
+    priceQuarterly: room.price_quarterly || null,
     size: room.size_sqm,
     status: room.status,
     image:

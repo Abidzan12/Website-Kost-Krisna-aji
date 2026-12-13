@@ -1,6 +1,8 @@
-import 'dotenv/config'
+import dotenv from 'dotenv'
 import { createApp } from './app.js'
 import { getJwtSecret } from './auth.js'
+
+dotenv.config({ path: new URL('../.env', import.meta.url), quiet: true })
 
 getJwtSecret(process.env)
 

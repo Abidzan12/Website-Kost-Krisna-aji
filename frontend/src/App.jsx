@@ -23,6 +23,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/rooms" element={<Rooms />} />
         <Route path="/rooms/:roomId" element={<RoomDetail />} />
+        <Route path="/book" element={<Booking />} />
         <Route path="/book/:roomId" element={<Booking />} />
         <Route path="/lokasi" element={<Location />} />
         <Route path="/location" element={<Navigate to="/lokasi" replace />} />

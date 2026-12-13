@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, BedDouble, Menu, X } from 'lucide-react'
+import { ArrowRight, BedDouble, Menu, MessageCircle, X } from 'lucide-react'
 import { ChatbotWidget } from './ChatbotWidget'
+import { buildPublicWhatsAppUrl, KOST_WHATSAPP_DISPLAY } from '../utils/whatsapp'
 
 function Header() {
   const [open, setOpen] = useState(false)
@@ -92,6 +93,15 @@ export function PageFrame({ children, chatOpen, onChatOpenChange }) {
           </span>
         </Link>
         <div className="footer-contact">
+          <a
+            href={buildPublicWhatsAppUrl('inquiry')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-wa-link"
+          >
+            <MessageCircle size={15} aria-hidden="true" />
+            WhatsApp: {KOST_WHATSAPP_DISPLAY}
+          </a>
           <span>Jl. Kaliurang, Dayu, Sleman</span>
           <span>© 2026 Kost Krisna Aji</span>
         </div>
