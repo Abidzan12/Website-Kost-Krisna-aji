@@ -211,8 +211,8 @@ export function Location() {
             <span className="location-eyebrow-plain">Langkah Berikutnya</span>
             <h2 id="location-cta-heading">Siap melihat pilihan kamar yang tersedia?</h2>
             <p>
-              Bandingkan kamar Deluxe AC dan Standard AC yang sedang tersedia, atau tanyakan detail
-              kunjungan langsung lewat Asisten AI.
+              Lihat detail fasilitas kamar Standard AC yang tersedia, atau tanyakan jadwal kunjungan
+              langsung lewat Asisten AI.
             </p>
           </div>
           <div className="location-cta-actions">

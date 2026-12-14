@@ -46,7 +46,7 @@ export async function getAnalyticsSummary(dbPool) {
       'SELECT promo_source, COUNT(*)::int AS total FROM bookings GROUP BY promo_source ORDER BY total DESC',
     ),
     dbPool.query(
-      "SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'APPROVED')::int AS approved FROM bookings GROUP BY DATE_TRUNC('month', created_at) ORDER BY month DESC LIMIT 6",
+      "SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE 'Asia/Jakarta'), 'YYYY-MM') AS month, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'APPROVED')::int AS approved FROM bookings GROUP BY DATE_TRUNC('month', created_at AT TIME ZONE 'Asia/Jakarta') ORDER BY month DESC LIMIT 6",
     ),
   ])
 

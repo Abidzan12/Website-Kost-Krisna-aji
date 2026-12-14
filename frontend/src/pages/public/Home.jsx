@@ -46,7 +46,7 @@ const BENEFITS = [
 
 const INCLUDED_FEATURES = [
   'AC 1 PK di setiap kamar',
-  'Wi-Fi cepat 100 Mbps',
+  'Wi-Fi cepat 50 Mbps',
   'Kamar mandi dalam pribadi',
   'Kasur double bed, meja & lemari',
   'Dapur & alat masak bersama',
@@ -75,7 +75,7 @@ export function Home() {
   const facilities = featuredRoom?.features?.length ? featuredRoom.features : INCLUDED_FEATURES
   const description =
     featuredRoom?.description ||
-    'Kamar ber-AC siap huni dengan kamar mandi dalam, Wi-Fi 100 Mbps, dan perabot lengkap untuk keseharian yang tenang di kawasan Kaliurang.'
+    'Kamar ber-AC siap huni dengan kamar mandi dalam, Wi-Fi 50 Mbps, dan perabot lengkap untuk keseharian yang tenang di kawasan Kaliurang.'
 
   return (
     <PageFrame chatOpen={chatOpen} onChatOpenChange={setChatOpen}>
@@ -96,7 +96,7 @@ export function Home() {
                 Hunian Nyaman, <span>Pilihan Tepat</span> di Kaliurang.
               </h1>
               <p className="lp-hero-lead">
-                Kamar kost {roomType} siap huni dengan kamar mandi dalam, Wi-Fi 100 Mbps, dan
+                Kamar kost {roomType} siap huni dengan kamar mandi dalam, Wi-Fi 50 Mbps, dan
                 suasana halaman asri. Jadwalkan survei atau ajukan booking secara langsung tanpa
                 ribet.
               </p>
@@ -220,7 +220,7 @@ export function Home() {
                     <Maximize2 size={14} aria-hidden="true" /> Luas {roomSize}
                   </span>
                   <span>
-                    <Wifi size={14} aria-hidden="true" /> Wi-Fi 100 Mbps
+                    <Wifi size={14} aria-hidden="true" /> Wi-Fi 50 Mbps
                   </span>
                 </div>
 

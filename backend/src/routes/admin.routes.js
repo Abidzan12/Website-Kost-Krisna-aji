@@ -3,9 +3,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import bcrypt from 'bcrypt'
 import express from 'express'
-import { requireAuth, signAdmin } from '../auth.js'
+import { createRequireAuth, signAdmin } from '../auth.js'
 import { withTransaction } from '../db.js'
-import { HttpError, database, failure, success } from '../http.js'
+import { HttpError, database, failure, rateLimit, success } from '../http.js'
 import {
   getAnalyticsSummary,
   getOperationalExportRows,
@@ -24,8 +24,34 @@ const ALLOWED_MEDIA = {
   'video/quicktime': { ext: 'mov', type: 'video', maxBytes: 30 * 1024 * 1024 },
 }
 
+async function removeUploadedFiles(uploadsDir, room) {
+  const urls = new Set()
+  if (typeof room?.image_url === 'string') urls.add(room.image_url)
+  if (Array.isArray(room?.media)) {
+    for (const item of room.media) {
+      if (typeof item?.url === 'string') urls.add(item.url)
+    }
+  }
+  for (const url of urls) {
+    if (!url.startsWith('/uploads/')) continue
+    const filename = path.basename(url)
+    if (!filename || filename === '.' || filename === '..') continue
+    try {
+      await fs.unlink(path.join(uploadsDir, filename))
+    } catch (error) {
+      if (error?.code !== 'ENOENT') console.error('Gagal menghapus file media:', error.message)
+    }
+  }
+}
+
 export function createAdminRouter({ dbPool, env, uploadsDir }) {
   const router = express.Router()
+  const requireAuth = createRequireAuth(env)
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: 'Terlalu banyak percobaan login. Coba lagi 15 menit lagi',
+  })
 
   router.post(
     '/uploads',
@@ -75,6 +101,7 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
 
   router.post(
     '/auth/login',
+    loginLimiter,
     validate(schemas.login),
     database(dbPool, async (request, response) => {
       const result = await dbPool.query(
@@ -107,7 +134,7 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
           "SELECT COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending_bookings FROM bookings",
         ),
         dbPool.query(
-          "SELECT t.*, r.room_number, CURRENT_DATE - t.due_date AS days_overdue FROM tenants t JOIN rooms r ON r.id = t.room_id WHERE t.lease_status = 'ACTIVE' AND t.due_date <= CURRENT_DATE + INTERVAL '14 days' ORDER BY t.due_date LIMIT 10",
+          "SELECT t.*, r.room_number, ((NOW() AT TIME ZONE 'Asia/Jakarta')::date - t.due_date) AS days_overdue FROM tenants t JOIN rooms r ON r.id = t.room_id WHERE t.lease_status = 'ACTIVE' AND t.due_date <= (NOW() AT TIME ZONE 'Asia/Jakarta')::date + INTERVAL '14 days' ORDER BY t.due_date LIMIT 10",
         ),
         dbPool.query(
           'SELECT b.*, r.room_number, r.price_monthly FROM bookings b JOIN rooms r ON r.id = b.room_id ORDER BY b.created_at DESC LIMIT 8',
@@ -135,11 +162,12 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
       const media = Array.isArray(data.media) ? data.media : []
       const coverImage = media.find((item) => item.type === 'image')?.url || data.image_url || null
       const result = await dbPool.query(
-        'INSERT INTO rooms (room_number, room_type, price_monthly, status, size_sqm, facilities, description, image_url, media) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
+        'INSERT INTO rooms (room_number, room_type, price_monthly, price_quarterly, status, size_sqm, facilities, description, image_url, media) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
         [
           data.room_number,
           data.room_type,
           data.price_monthly,
+          data.price_quarterly ?? null,
           data.status,
           data.size_sqm,
           JSON.stringify(data.facilities),
@@ -162,9 +190,10 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
       const media = Array.isArray(data.media) ? data.media : []
       const coverImage = media.find((item) => item.type === 'image')?.url || data.image_url || null
       const updated = await withTransaction(async (client) => {
-        const existing = await client.query('SELECT id, status FROM rooms WHERE id = $1 FOR UPDATE', [
-          request.params.id,
-        ])
+        const existing = await client.query(
+          'SELECT id, status, price_quarterly FROM rooms WHERE id = $1 FOR UPDATE',
+          [request.params.id],
+        )
         if (!existing.rowCount) return null
         if (data.status === 'AVAILABLE') {
           const activeTenant = await client.query(
@@ -178,12 +207,17 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
             )
           }
         }
+        const priceQuarterly =
+          data.price_quarterly === undefined
+            ? existing.rows[0].price_quarterly
+            : data.price_quarterly
         const result = await client.query(
-          'UPDATE rooms SET room_number=$1, room_type=$2, price_monthly=$3, status=$4, size_sqm=$5, facilities=$6, description=$7, image_url=$8, media=$9, updated_at=NOW() WHERE id=$10 RETURNING *',
+          'UPDATE rooms SET room_number=$1, room_type=$2, price_monthly=$3, price_quarterly=$4, status=$5, size_sqm=$6, facilities=$7, description=$8, image_url=$9, media=$10, updated_at=NOW() WHERE id=$11 RETURNING *',
           [
             data.room_number,
             data.room_type,
             data.price_monthly,
+            priceQuarterly,
             data.status,
             data.size_sqm,
             JSON.stringify(data.facilities),
@@ -207,18 +241,23 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
     validate(schemas.roomId, 'params'),
     database(dbPool, async (request, response) => {
       const deleted = await withTransaction(async (client) => {
-        const existing = await client.query('SELECT id FROM rooms WHERE id = $1 FOR UPDATE', [
-          request.params.id,
-        ])
+        const existing = await client.query(
+          'SELECT id, image_url, media FROM rooms WHERE id = $1 FOR UPDATE',
+          [request.params.id],
+        )
         if (!existing.rowCount) return null
 
-        const [activeTenant, pendingBooking] = await Promise.all([
+        const [activeTenant, pendingBooking, paymentHistory] = await Promise.all([
           client.query(
             "SELECT id FROM tenants WHERE room_id = $1 AND lease_status = 'ACTIVE' LIMIT 1",
             [request.params.id],
           ),
           client.query(
             "SELECT id FROM bookings WHERE room_id = $1 AND status = 'PENDING' LIMIT 1",
+            [request.params.id],
+          ),
+          client.query(
+            'SELECT p.id FROM payments p JOIN tenants t ON t.id = p.tenant_id WHERE t.room_id = $1 LIMIT 1',
             [request.params.id],
           ),
         ])
@@ -232,6 +271,12 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
             'Kamar tidak dapat dihapus karena masih memiliki pengajuan booking yang menunggu konfirmasi',
           )
         }
+        if (paymentHistory.rowCount) {
+          throw new HttpError(
+            409,
+            'Kamar tidak dapat dihapus karena masih memiliki riwayat pembayaran',
+          )
+        }
 
         await client.query("DELETE FROM tenants WHERE room_id = $1 AND lease_status <> 'ACTIVE'", [
           request.params.id,
@@ -243,11 +288,12 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
         const removed = await client.query('DELETE FROM rooms WHERE id = $1 RETURNING id', [
           request.params.id,
         ])
-        return removed.rows[0]
+        return { ...removed.rows[0], image_url: existing.rows[0].image_url, media: existing.rows[0].media }
       }, dbPool)
 
       if (!deleted) return failure(response, 'Kamar tidak ditemukan', 404)
-      success(response, 'Kamar berhasil dihapus', deleted)
+      await removeUploadedFiles(uploadsDir, deleted)
+      success(response, 'Kamar berhasil dihapus', { id: deleted.id })
     }),
   )
 
@@ -294,7 +340,7 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
         ? [request.validatedQuery.lease_status]
         : []
       const result = await dbPool.query(
-        `SELECT t.*, r.room_number, r.price_monthly, b.booking_code, (t.due_date - CURRENT_DATE)::int AS days_until_due FROM tenants t JOIN rooms r ON r.id = t.room_id LEFT JOIN bookings b ON b.id = t.booking_id ${values.length ? 'WHERE t.lease_status = $1' : ''} ORDER BY t.due_date`,
+        `SELECT t.*, r.room_number, r.price_monthly, b.booking_code, (t.due_date - (NOW() AT TIME ZONE 'Asia/Jakarta')::date)::int AS days_until_due FROM tenants t JOIN rooms r ON r.id = t.room_id LEFT JOIN bookings b ON b.id = t.booking_id ${values.length ? 'WHERE t.lease_status = $1' : ''} ORDER BY t.due_date`,
         values,
       )
       success(response, 'Daftar penyewa berhasil dimuat', result.rows)
@@ -347,16 +393,48 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
         ])
         if (!tenant.rowCount) return null
         const current = tenant.rows[0]
+        const room = await client.query('SELECT id, status FROM rooms WHERE id=$1 FOR UPDATE', [
+          current.room_id,
+        ])
+
+        const becomingEnded = data.lease_status === 'ENDED' && current.lease_status === 'ACTIVE'
+        const becomingActive = data.lease_status === 'ACTIVE' && current.lease_status !== 'ACTIVE'
+
+        if (becomingActive) {
+          const otherActive = await client.query(
+            "SELECT id FROM tenants WHERE room_id=$1 AND lease_status='ACTIVE' AND id<>$2 LIMIT 1",
+            [current.room_id, current.id],
+          )
+          if (otherActive.rowCount || room.rows[0]?.status === 'OCCUPIED') {
+            throw new HttpError(409, 'Kamar masih ditempati penyewa aktif lain')
+          }
+        }
+
         const fields = Object.keys(data)
         const values = fields.map((field) => data[field])
         const assignments = fields.map((field, index) => `${field}=$${index + 1}`)
+        if (becomingEnded) {
+          assignments.push("exit_date=COALESCE(exit_date, (NOW() AT TIME ZONE 'Asia/Jakarta')::date)")
+        } else if (becomingActive) {
+          assignments.push('exit_date=NULL')
+        }
         values.push(request.params.id)
         const updated = await client.query(
           `UPDATE tenants SET ${assignments.join(', ')}, updated_at=NOW() WHERE id=$${values.length} RETURNING *`,
           values,
         )
-        if (data.lease_status === 'ENDED') {
-          await client.query("UPDATE rooms SET status='AVAILABLE', updated_at=NOW() WHERE id=$1", [
+        if (becomingEnded) {
+          const otherActive = await client.query(
+            "SELECT id FROM tenants WHERE room_id=$1 AND lease_status='ACTIVE' AND id<>$2 LIMIT 1",
+            [current.room_id, current.id],
+          )
+          if (!otherActive.rowCount) {
+            await client.query("UPDATE rooms SET status='AVAILABLE', updated_at=NOW() WHERE id=$1", [
+              current.room_id,
+            ])
+          }
+        } else if (becomingActive) {
+          await client.query("UPDATE rooms SET status='OCCUPIED', updated_at=NOW() WHERE id=$1", [
             current.room_id,
           ])
         }

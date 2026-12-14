@@ -22,24 +22,28 @@ export function signAdmin(admin, env = process.env) {
   )
 }
 
-export function requireAuth(request, response, next) {
-  const header = request.headers.authorization || ''
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null
-  if (!token) {
-    return response.status(401).json({
-      status: 'error',
-      message: 'Autentikasi admin diperlukan',
-      errors: [],
-    })
-  }
-  try {
-    request.admin = jwt.verify(token, getJwtSecret())
-    next()
-  } catch {
-    response.status(401).json({
-      status: 'error',
-      message: 'Sesi admin sudah tidak berlaku',
-      errors: [],
-    })
+export function createRequireAuth(env = process.env) {
+  return (request, response, next) => {
+    const header = request.headers.authorization || ''
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null
+    if (!token) {
+      return response.status(401).json({
+        status: 'error',
+        message: 'Autentikasi admin diperlukan',
+        errors: [],
+      })
+    }
+    try {
+      request.admin = jwt.verify(token, getJwtSecret(env))
+      next()
+    } catch {
+      response.status(401).json({
+        status: 'error',
+        message: 'Sesi admin sudah tidak berlaku',
+        errors: [],
+      })
+    }
   }
 }
+
+export const requireAuth = createRequireAuth()

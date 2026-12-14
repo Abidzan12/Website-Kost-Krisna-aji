@@ -1,0 +1,274 @@
+{
+  "F01": {
+    "kategori": "kamar",
+    "pertanyaan_asli": "Berapa jumlah kamar di kos?",
+    "jawaban": "Ada 10 kamar.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-29"
+  },
+  "F02": {
+    "kategori": "kamar",
+    "pertanyaan_asli": "Apa saja tipe kamar?",
+    "jawaban": "Semua kamar bertipe sama (satu tipe).",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-27"
+  },
+  "F03": {
+    "kategori": "tarif",
+    "pertanyaan_asli": "Berapa tarif sewa per bulan?",
+    "jawaban": "Rp1.500.000 per bulan untuk sewa 1 bulan.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-29"
+  },
+  "F04": {
+    "kategori": "tarif",
+    "pertanyaan_asli": "Apakah ada harga khusus sewa 3 bulan?",
+    "jawaban": "Ya, Rp1.400.000 per bulan jika sewa 3 bulan sekaligus.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-29"
+  },
+  "F05": {
+    "kategori": "fasilitas",
+    "pertanyaan_asli": "Fasilitas apa saja yang tersedia di kamar?",
+    "jawaban": "AC, kasur double bed, TV Android, meja dan kursi, lemari pakaian, kamar mandi dalam.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-27"
+  },
+  "F06": {
+    "kategori": "fasilitas",
+    "pertanyaan_asli": "Apakah ada WiFi?",
+    "jawaban": "Ya, tersedia WiFi dengan kecepatan 50 Mbps.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola, dikonfirmasi ulang",
+    "tanggal": "2026-12-05"
+  },
+  "F07": {
+    "kategori": "fasilitas",
+    "pertanyaan_asli": "Apakah ada water heater?",
+    "jawaban": "Tidak ada water heater.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-29"
+  },
+  "F08": {
+    "kategori": "fasilitas",
+    "pertanyaan_asli": "Apakah ada CCTV?",
+    "jawaban": "Ya, CCTV 24 jam.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-27"
+  },
+  "F09": {
+    "kategori": "fasilitas",
+    "pertanyaan_asli": "Apakah ada parkir?",
+    "jawaban": "Ya, parkiran luas untuk motor dan mobil.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-27"
+  },
+  "F11": {
+    "kategori": "aturan",
+    "pertanyaan_asli": "Apakah akses ke kos 24 jam?",
+    "jawaban": "Ya, penghuni memiliki akses 24 jam. Jam malam pukul 22.00 hanya berlaku untuk tamu.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-08"
+  },
+  "F12": {
+    "kategori": "aturan",
+    "pertanyaan_asli": "Apakah ada jam malam?",
+    "jawaban": "Ada, tamu yang hanya berkunjung dibatasi sampai pukul 22.00. Tamu boleh menginap jika sudah melapor kepada pengelola. Penghuni tetap memiliki akses 24 jam.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-08"
+  },
+  "F13": {
+    "kategori": "aturan",
+    "pertanyaan_asli": "Apakah tamu boleh menginap?",
+    "jawaban": "Boleh, asal melapor kepada pengelola. Jika tidak melapor untuk menginap, tamu hanya boleh berkunjung sampai pukul 22.00.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-08"
+  },
+  "F14": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Bagaimana dengan listrik?",
+    "jawaban": "Listrik memakai token terpisah, dibayar sesuai pemakaian masing-masing penghuni.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-11-29"
+  },
+  "F15": {
+    "kategori": "lokasi",
+    "pertanyaan_asli": "Di mana lokasi kos?",
+    "jawaban": "Jl. Kaliurang, Dayu, Sinduharjo, Kec. Ngaglik, Kabupaten Sleman, DI Yogyakarta 56483.",
+    "status": "terkonfirmasi",
+    "sumber": "wawancara",
+    "tanggal": "2026-10-26"
+  },
+  "F16": {
+    "kategori": "booking",
+    "pertanyaan_asli": "Bagaimana cara booking kamar?",
+    "jawaban": "Bisa lewat formulir di website (pilih kamar yang tersedia, lalu pilih Booking kamar atau Survei lokasi) atau lewat WhatsApp pengelola. Pengelola akan menghubungi lewat WhatsApp untuk konfirmasi, lalu calon penyewa survei ke kos.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola; alur website: tim proyek",
+    "tanggal": "2026-12-13"
+  },
+  "F17": {
+    "kategori": "booking",
+    "pertanyaan_asli": "Pembayaran bisa lewat apa?",
+    "jawaban": "Pembayaran dilakukan lewat transfer.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F18": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Apakah ada DP untuk booking kamar?",
+    "jawaban": "Ya, ada DP untuk booking kamar.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F19": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Apakah DP bisa dikembalikan jika booking dibatalkan?",
+    "jawaban": "Tergantung siapa yang membatalkan. Jika dibatalkan oleh pihak kos karena kamar penuh, DP dikembalikan. Jika dibatalkan oleh penyewa, DP hangus.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F20": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Apakah ada denda telat bayar?",
+    "jawaban": "Ketentuan denda telat bayar tergantung kondisi dan tidak bisa dipastikan. Silakan tanyakan langsung ke pengelola.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F21": {
+    "kategori": "kamar",
+    "pertanyaan_asli": "Satu kamar maksimal berapa orang?",
+    "jawaban": "Maksimal 2 orang per kamar.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F22": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Apakah ada biaya tambahan jika kamar dihuni berdua?",
+    "jawaban": "Ya, ada biaya tambahan Rp200.000 jika kamar dihuni berdua. Biaya ini dihitung per bulan.",
+    "status": "perlu konfirmasi",
+    "sumber": "chat pengelola; periode per bulan: asumsi tim",
+    "tanggal": "2026-12-08"
+  },
+  "F23": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Apakah air, WiFi, dan sampah sudah termasuk di harga sewa?",
+    "jawaban": "Ya, WiFi, air, dan sampah sudah termasuk fasilitas di harga sewa. Listrik tidak termasuk karena memakai token terpisah.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F24": {
+    "kategori": "aturan",
+    "pertanyaan_asli": "Bagaimana cara memperpanjang sewa?",
+    "jawaban": "Cukup mengabari pengelola jauh-jauh hari sebelum masa sewa berakhir.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F25": {
+    "kategori": "aturan",
+    "pertanyaan_asli": "Kalau mau berhenti sewa, harus memberi tahu berapa hari sebelumnya?",
+    "jawaban": "Penyewa cukup mengabari pengelola jauh-jauh hari sebelum berhenti sewa.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F26": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Apakah ada uang jaminan?",
+    "jawaban": "Tidak ada uang jaminan.",
+    "status": "terkonfirmasi",
+    "sumber": "chat pengelola",
+    "tanggal": "2026-12-07"
+  },
+  "F27": {
+    "kategori": "kontak",
+    "pertanyaan_asli": "Berapa nomor kontak pengelola kos?",
+    "jawaban": "Pengelola dapat dihubungi lewat WhatsApp di +62 821-9926-9238.",
+    "status": "terkonfirmasi",
+    "sumber": "pengelola",
+    "tanggal": "2026-12-08"
+  },
+  "F28": {
+    "kategori": "tarif",
+    "pertanyaan_asli": "Kalau sewa 3 bulan, apakah dibayar sekaligus?",
+    "jawaban": "Ya, sewa 3 bulan dibayar sekaligus dengan total Rp4.200.000 (3 x Rp1.400.000), sehingga biaya per bulan lebih murah dibanding sewa 1 bulan.",
+    "status": "terkonfirmasi",
+    "sumber": "tim proyek",
+    "tanggal": "2026-12-08"
+  },
+  "F29": {
+    "kategori": "biaya",
+    "pertanyaan_asli": "Berapa nominal DP untuk booking kamar?",
+    "jawaban": "DP minimal Rp500.000. Penyewa boleh membayar DP lebih dari itu sesuai keinginan.",
+    "status": "terkonfirmasi",
+    "sumber": "pengelola",
+    "tanggal": "2026-12-09"
+  },
+  "F30": {
+    "kategori": "booking",
+    "pertanyaan_asli": "DP dibayar sebelum atau sesudah survei?",
+    "jawaban": "Urutan survei dan pembayaran DP sebaiknya dikonfirmasi langsung ke pengelola lewat WhatsApp di +62 821-9926-9238.",
+    "status": "perlu konfirmasi",
+    "sumber": "tim proyek (menunggu konfirmasi pemilik)",
+    "tanggal": "2026-12-08"
+  },
+  "F31": {
+    "kategori": "kamar",
+    "pertanyaan_asli": "Kos ini untuk putra, putri, atau campur?",
+    "jawaban": "Kos ini khusus putra.",
+    "status": "terkonfirmasi",
+    "sumber": "tim proyek",
+    "tanggal": "2026-12-08"
+  },
+  "F32": {
+    "kategori": "booking",
+    "pertanyaan_asli": "Kapan jam survei kamar dan perlu janji dulu?",
+    "jawaban": "Survei bisa diajukan lewat formulir di website (pilih Survei lokasi) atau lewat WhatsApp pengelola di +62 821-9926-9238. Jadwalnya akan dikonfirmasi pengelola lewat WhatsApp.",
+    "status": "terkonfirmasi",
+    "sumber": "tim proyek (alur website)",
+    "tanggal": "2026-12-13"
+  },
+  "fallback": {
+    "kategori": "percakapan",
+    "pertanyaan_asli": "boleh pelihara kucing di kamar?",
+    "jawaban": "Maaf, saya belum punya informasi pasti soal itu.",
+    "status": "terkonfirmasi",
+    "sumber": "tim AI",
+    "tanggal": null
+  },
+  "sapaan": {
+    "kategori": "percakapan",
+    "pertanyaan_asli": "halo",
+    "jawaban": "Halo! Saya asisten Kost Krisna Aji. Silakan tanya soal kamar, tarif, fasilitas, aturan, atau cara booking.",
+    "status": "terkonfirmasi",
+    "sumber": "tim AI",
+    "tanggal": null
+  },
+  "terima_kasih": {
+    "kategori": "percakapan",
+    "pertanyaan_asli": "terima kasih",
+    "jawaban": "Sama-sama! Kalau ada pertanyaan lain, silakan tanya lagi.",
+    "status": "terkonfirmasi",
+    "sumber": "tim AI",
+    "tanggal": null
+  }
+}

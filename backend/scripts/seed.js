@@ -11,7 +11,7 @@ const DATA_DIR = path.resolve(__dirname, '../database/data')
 
 const DEFAULT_FACILITIES = [
   'AC 1 PK',
-  'Wi-Fi 100 Mbps',
+  'Wi-Fi 50 Mbps',
   'TV',
   'Double bed',
   'Kamar mandi dalam',

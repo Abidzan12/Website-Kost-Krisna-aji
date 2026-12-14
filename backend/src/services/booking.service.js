@@ -2,7 +2,8 @@ import crypto from 'node:crypto'
 import { HttpError } from '../http.js'
 
 export function makeBookingCode(date = new Date()) {
-  const ym = date.toISOString().slice(0, 7).replace('-', '')
+  const jakarta = new Date(date.getTime() + 7 * 3600 * 1000)
+  const ym = jakarta.toISOString().slice(0, 7).replace('-', '')
   const suffix = crypto.randomBytes(3).toString('hex').toUpperCase()
   return `KKA-${ym}-${suffix}`
 }
@@ -36,7 +37,7 @@ export async function createBooking(dbPool, data) {
 
 export async function processBookingDecision(client, bookingId, data) {
   const booking = await client.query(
-    'SELECT b.*, r.price_monthly, r.status AS room_status FROM bookings b JOIN rooms r ON r.id = b.room_id WHERE b.id = $1 FOR UPDATE',
+    'SELECT b.*, r.price_monthly, r.price_quarterly, r.status AS room_status FROM bookings b JOIN rooms r ON r.id = b.room_id WHERE b.id = $1 FOR UPDATE',
     [bookingId],
   )
   if (!booking.rowCount) return null
@@ -68,6 +69,11 @@ export async function processBookingDecision(client, bookingId, data) {
 
   const entryDate = data.entry_date || item.planned_date
   const dueDate = data.due_date || null
+  const isQuarterlyPackage = item.duration_months === 3 && Boolean(item.price_quarterly)
+  const rentAmount = isQuarterlyPackage
+    ? Math.round(item.price_quarterly / 3)
+    : item.price_monthly
+  const dueMonths = isQuarterlyPackage ? 3 : 1
   const approved = await client.query(
     "UPDATE bookings SET status='APPROVED' WHERE id=$1 RETURNING *",
     [bookingId],
@@ -77,7 +83,7 @@ export async function processBookingDecision(client, bookingId, data) {
   ])
   await client.query(
     `INSERT INTO tenants (room_id, booking_id, tenant_name, whatsapp_number, entry_date, due_date, rent_amount)
-     VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, ($5::date + INTERVAL '1 month')::date),$7)`,
+     VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, ($5::date + ($8 * INTERVAL '1 month'))::date),$7)`,
     [
       item.room_id,
       item.id,
@@ -85,7 +91,8 @@ export async function processBookingDecision(client, bookingId, data) {
       item.whatsapp_number,
       entryDate,
       dueDate,
-      item.price_monthly,
+      rentAmount,
+      dueMonths,
     ],
   )
   return approved.rows[0]

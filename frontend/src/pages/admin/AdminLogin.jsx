@@ -6,7 +6,10 @@ import { Alert } from '../../components/Alert'
 
 export function AdminLogin() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ username: 'admin', password: 'admin123' })
+  const isDev = Boolean(import.meta.env.DEV)
+  const [form, setForm] = useState(
+    isDev ? { username: 'admin', password: 'admin123' } : { username: '', password: '' },
+  )
   const [state, setState] = useState({ loading: false, error: '' })
 
   const submit = async (event) => {
@@ -74,7 +77,7 @@ export function AdminLogin() {
           Kembali ke beranda
         </Link>
 
-        <small className="demo-note">Akun demo lokal: admin / admin123</small>
+        {isDev && <small className="demo-note">Akun demo lokal: admin / admin123</small>}
       </form>
     </div>
   )

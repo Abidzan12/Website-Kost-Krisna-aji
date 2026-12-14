@@ -35,13 +35,15 @@ test('getJwtSecret rejects missing or placeholder secret in production', () => {
   assert.equal(getJwtSecret({ NODE_ENV: 'production', JWT_SECRET: 'super-long-random-prod-key' }), 'super-long-random-prod-key')
 })
 
-test('makeBookingCode generates unique high-entropy codes within VARCHAR(25)', () => {
+test('makeBookingCode generates unique high-entropy codes within VARCHAR(25) in Jakarta timezone', () => {
   const codes = new Set(Array.from({ length: 50 }, () => makeBookingCode(new Date('2026-11-22'))))
   assert.equal(codes.size, 50)
   for (const code of codes) {
     assert.match(code, /^KKA-202611-[0-9A-F]{6}$/)
     assert.ok(code.length <= 25)
   }
+  const earlyJakartaDec = makeBookingCode(new Date('2026-11-30T18:00:00Z'))
+  assert.match(earlyJakartaDec, /^KKA-202612-[0-9A-F]{6}$/)
 })
 
 test('rowsToOperationalCsv formats BOM, escapes quotes, and neutralizes formula prefixes', () => {
@@ -161,8 +163,9 @@ test('POST /api/v1/bookings validates Joi fields in Indonesian and blocks OCCUPI
   })
 })
 
-test('Admin booking approval transaction updates room to OCCUPIED for BOOKING and preserves AVAILABLE for SURVEY', async () => {
+test('Admin booking approval transaction updates room to OCCUPIED for BOOKING, applies 3-month rate, and preserves AVAILABLE for SURVEY', async () => {
   const executed = []
+  let insertedTenantParams = null
   const state = {
     bookings: new Map([
       [
@@ -174,7 +177,9 @@ test('Admin booking approval transaction updates room to OCCUPIED for BOOKING an
           applicant_name: 'Budi Demo',
           whatsapp_number: '081234567890',
           planned_date: '2026-12-01',
+          duration_months: 3,
           price_monthly: 1500000,
+          price_quarterly: 4200000,
           room_status: 'AVAILABLE',
           status: 'PENDING',
         },
@@ -188,7 +193,9 @@ test('Admin booking approval transaction updates room to OCCUPIED for BOOKING an
           applicant_name: 'Siti Demo',
           whatsapp_number: '081234567891',
           planned_date: '2026-12-02',
+          duration_months: 1,
           price_monthly: 1500000,
+          price_quarterly: 4200000,
           room_status: 'AVAILABLE',
           status: 'PENDING',
         },
@@ -215,6 +222,7 @@ test('Admin booking approval transaction updates room to OCCUPIED for BOOKING an
             return { rowCount: 1, rows: [] }
           }
           if (sql.includes('INSERT INTO tenants')) {
+            insertedTenantParams = params
             return { rowCount: 1, rows: [] }
           }
           throw new Error(`Unexpected tx query: ${sql}`)
@@ -224,8 +232,9 @@ test('Admin booking approval transaction updates room to OCCUPIED for BOOKING an
     },
   }
 
-  const token = signAdmin({ id: ADMIN_1, username: 'admin', name: 'Admin Demo' }, { JWT_SECRET: 'development-secret' })
-  const app = createApp({ dbPool: mockPool, env: { JWT_SECRET: 'development-secret' } })
+  const customEnv = { JWT_SECRET: 'custom-injected-secret' }
+  const token = signAdmin({ id: ADMIN_1, username: 'admin', name: 'Admin Demo' }, customEnv)
+  const app = createApp({ dbPool: mockPool, env: customEnv })
 
   await withServer(app, async (baseUrl) => {
     const surveyRes = await fetch(`${baseUrl}/api/v1/bookings/${BOOKING_2}/status`, {
@@ -245,6 +254,8 @@ test('Admin booking approval transaction updates room to OCCUPIED for BOOKING an
     assert.equal(bookingRes.status, 200)
     assert.ok(executed.some((q) => q.includes("UPDATE rooms SET status='OCCUPIED'")))
     assert.ok(executed.some((q) => q.includes('INSERT INTO tenants')))
+    assert.equal(insertedTenantParams[6], 1400000)
+    assert.equal(insertedTenantParams[7], 3)
 
     const repeatRes = await fetch(`${baseUrl}/api/v1/bookings/${BOOKING_1}/status`, {
       method: 'PATCH',
@@ -255,9 +266,13 @@ test('Admin booking approval transaction updates room to OCCUPIED for BOOKING an
   })
 })
 
-test('Admin login, tenant check-out reverting room to AVAILABLE, and protected routes work', async () => {
+test('Admin login, tenant check-out reverting room to AVAILABLE, and protected routes work with custom JWT_SECRET', async () => {
   const passwordHash = await bcrypt.hash('admin123', 4)
   const executed = []
+  let currentTenant = { id: TENANT_1, room_id: ROOM_A01, lease_status: 'ACTIVE' }
+  let roomStatus = 'OCCUPIED'
+  let hasOtherActive = false
+
   const mockPool = {
     async query(sql) {
       if (sql.includes('FROM admins WHERE username')) {
@@ -271,12 +286,23 @@ test('Admin login, tenant check-out reverting room to AVAILABLE, and protected r
           executed.push(sql.trim())
           if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [] }
           if (sql.includes('SELECT * FROM tenants WHERE id=')) {
-            return { rowCount: 1, rows: [{ id: TENANT_1, room_id: ROOM_A01, lease_status: 'ACTIVE' }] }
+            return { rowCount: 1, rows: [currentTenant] }
+          }
+          if (sql.includes('SELECT id, status FROM rooms WHERE id=')) {
+            return { rowCount: 1, rows: [{ id: ROOM_A01, status: roomStatus }] }
+          }
+          if (sql.includes("lease_status='ACTIVE' AND id<>")) {
+            return hasOtherActive ? { rowCount: 1, rows: [{ id: 'other-tenant' }] } : { rowCount: 0, rows: [] }
           }
           if (sql.includes('UPDATE tenants SET')) {
-            return { rowCount: 1, rows: [{ id: TENANT_1, room_id: ROOM_A01, lease_status: 'ENDED' }] }
+            return { rowCount: 1, rows: [{ ...currentTenant, lease_status: 'ENDED' }] }
           }
           if (sql.includes("UPDATE rooms SET status='AVAILABLE'")) {
+            roomStatus = 'AVAILABLE'
+            return { rowCount: 1, rows: [] }
+          }
+          if (sql.includes("UPDATE rooms SET status='OCCUPIED'")) {
+            roomStatus = 'OCCUPIED'
             return { rowCount: 1, rows: [] }
           }
           throw new Error(`Unexpected tx query: ${sql}`)
@@ -286,7 +312,7 @@ test('Admin login, tenant check-out reverting room to AVAILABLE, and protected r
     },
   }
 
-  const app = createApp({ dbPool: mockPool, env: { JWT_SECRET: 'development-secret' } })
+  const app = createApp({ dbPool: mockPool, env: { JWT_SECRET: 'custom-login-secret' } })
   await withServer(app, async (baseUrl) => {
     const unauth = await fetch(`${baseUrl}/api/v1/tenants`)
     assert.equal(unauth.status, 401)
@@ -307,6 +333,26 @@ test('Admin login, tenant check-out reverting room to AVAILABLE, and protected r
     })
     assert.equal(checkoutRes.status, 200)
     assert.ok(executed.some((q) => q.includes("UPDATE rooms SET status='AVAILABLE'")))
+
+    executed.length = 0
+    currentTenant = { id: TENANT_1, room_id: ROOM_A01, lease_status: 'ENDED' }
+    roomStatus = 'OCCUPIED'
+    hasOtherActive = true
+
+    const staleCheckout = await fetch(`${baseUrl}/api/v1/tenants/${TENANT_1}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ lease_status: 'ENDED' }),
+    })
+    assert.equal(staleCheckout.status, 200)
+    assert.ok(!executed.some((q) => q.includes("UPDATE rooms SET status='AVAILABLE'")))
+
+    const reactivateConflict = await fetch(`${baseUrl}/api/v1/tenants/${TENANT_1}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ lease_status: 'ACTIVE' }),
+    })
+    assert.equal(reactivateConflict.status, 409)
   })
 })
 
@@ -329,12 +375,13 @@ test('POST /api/v1/uploads accepts image/video, rejects unsupported MIME, and sa
               room_number: params[0],
               room_type: params[1],
               price_monthly: params[2],
-              status: params[3],
-              size_sqm: params[4],
-              facilities: JSON.parse(params[5]),
-              description: params[6],
-              image_url: params[7],
-              media: JSON.parse(params[8]),
+              price_quarterly: params[3],
+              status: params[4],
+              size_sqm: params[5],
+              facilities: JSON.parse(params[6]),
+              description: params[7],
+              image_url: params[8],
+              media: JSON.parse(params[9]),
             },
           ],
         }
@@ -399,30 +446,34 @@ test('POST /api/v1/uploads accepts image/video, rejects unsupported MIME, and sa
       const roomBody = await roomRes.json()
       assert.equal(roomBody.data.image_url, imgBody.data.url)
       assert.equal(roomBody.data.media.length, 2)
-      assert.equal(insertedParams[7], imgBody.data.url)
+      assert.equal(insertedParams[8], imgBody.data.url)
     })
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
   }
 })
 
-test('DELETE /api/v1/rooms/:id blocks only ACTIVE tenants or PENDING bookings and removes room when rejected/ended', async () => {
+test('DELETE /api/v1/rooms/:id blocks ACTIVE tenants, PENDING bookings, or payment history and removes room otherwise', async () => {
   const executed = []
   let hasPending = true
+  let hasPayments = true
 
   const mockPool = {
     async connect() {
       return {
         async query(sql, params) {
           executed.push(sql)
-          if (sql.includes('SELECT id FROM rooms WHERE id = $1 FOR UPDATE')) {
-            return { rowCount: 1, rows: [{ id: params[0] }] }
+          if (sql.includes('SELECT id, image_url, media FROM rooms WHERE id = $1 FOR UPDATE')) {
+            return { rowCount: 1, rows: [{ id: params[0], image_url: null, media: [] }] }
           }
           if (sql.includes("lease_status = 'ACTIVE'")) {
             return { rowCount: 0, rows: [] }
           }
           if (sql.includes("status = 'PENDING'")) {
             return hasPending ? { rowCount: 1, rows: [{ id: BOOKING_1 }] } : { rowCount: 0, rows: [] }
+          }
+          if (sql.includes('FROM payments p JOIN tenants t')) {
+            return hasPayments ? { rowCount: 1, rows: [{ id: 'pay-1' }] } : { rowCount: 0, rows: [] }
           }
           if (sql.includes('DELETE FROM rooms')) {
             return { rowCount: 1, rows: [{ id: params[0] }] }
@@ -434,18 +485,25 @@ test('DELETE /api/v1/rooms/:id blocks only ACTIVE tenants or PENDING bookings an
     },
   }
 
-  const env = { JWT_SECRET: 'development-secret' }
+  const env = { JWT_SECRET: 'delete-room-secret' }
   const token = signAdmin({ id: ADMIN_1, username: 'admin', name: 'Admin' }, env)
   const app = createApp({ dbPool: mockPool, env })
 
   await withServer(app, async (baseUrl) => {
-    const blocked = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`, {
+    const blockedPending = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     })
-    assert.equal(blocked.status, 409)
+    assert.equal(blockedPending.status, 409)
 
     hasPending = false
+    const blockedPayments = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    assert.equal(blockedPayments.status, 409)
+
+    hasPayments = false
     const deleted = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
@@ -453,5 +511,70 @@ test('DELETE /api/v1/rooms/:id blocks only ACTIVE tenants or PENDING bookings an
     assert.equal(deleted.status, 200)
     assert.ok(executed.some((q) => q.includes("DELETE FROM tenants WHERE room_id = $1 AND lease_status <> 'ACTIVE'")))
     assert.ok(executed.some((q) => q.includes("DELETE FROM bookings WHERE room_id = $1 AND status <> 'PENDING'")))
+  })
+})
+
+test('Validation rejects impossible dates and protocol-relative URLs, 500 hides internal DB text, and login rate-limits', async () => {
+  const mockPool = {
+    async query(sql) {
+      if (sql.includes('FROM rooms WHERE id')) {
+        throw new Error('relation "secret_internal_table" does not exist')
+      }
+      if (sql.includes('FROM admins WHERE username')) {
+        return { rowCount: 0, rows: [] }
+      }
+      return { rowCount: 0, rows: [] }
+    },
+  }
+  const env = { JWT_SECRET: 'security-test-secret' }
+  const token = signAdmin({ id: ADMIN_1, username: 'admin', name: 'Admin' }, env)
+  const app = createApp({ dbPool: mockPool, env })
+
+  await withServer(app, async (baseUrl) => {
+    const badDate = await fetch(`${baseUrl}/api/v1/bookings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        room_id: ROOM_A01,
+        booking_type: 'BOOKING',
+        applicant_name: 'Budi Santoso',
+        whatsapp_number: '081234567890',
+        planned_date: '2099-02-31',
+        duration_months: 1,
+        promo_source: 'Website',
+      }),
+    })
+    assert.equal(badDate.status, 400)
+
+    const internalError = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`)
+    assert.equal(internalError.status, 500)
+    const internalBody = await internalError.json()
+    assert.equal(internalBody.message, 'Terjadi kesalahan pada server')
+    assert.ok(!internalBody.message.includes('secret_internal_table'))
+
+    const badMediaUrl = await fetch(`${baseUrl}/api/v1/rooms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        room_number: 'Z-01',
+        room_type: 'Standard AC',
+        price_monthly: 1500000,
+        size_sqm: '3 × 4 m',
+        image_url: '//evil.example/a.png',
+        media: [{ url: '', type: 'image' }],
+      }),
+    })
+    assert.equal(badMediaUrl.status, 400)
+
+    let lastStatus = 0
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      const res = await fetch(`${baseUrl}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password: 'wrong' }),
+      })
+      lastStatus = res.status
+    }
+    assert.equal(lastStatus, 429)
   })
 })

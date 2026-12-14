@@ -28,6 +28,7 @@ function RoomForm({ initial, onSaved, onCancel }) {
           room_number: initial.room_number,
           room_type: initial.room_type,
           price_monthly: initial.price_monthly,
+          price_quarterly: initial.price_quarterly ?? '',
           status: initial.status,
           size_sqm: initial.size_sqm,
           facilities: Array.isArray(initial.facilities) ? initial.facilities : [],
@@ -36,11 +37,12 @@ function RoomForm({ initial, onSaved, onCancel }) {
         }
       : {
           room_number: '',
-          room_type: 'Deluxe AC',
+          room_type: 'Standard AC',
           price_monthly: 1500000,
+          price_quarterly: 4200000,
           status: 'AVAILABLE',
-          size_sqm: '4 × 4 m',
-          facilities: ['AC 1 PK', 'Wi-Fi 100 Mbps'],
+          size_sqm: '3 × 4 m',
+          facilities: ['AC 1 PK', 'Wi-Fi 50 Mbps'],
           description: '',
           media: [],
         },
@@ -106,7 +108,11 @@ function RoomForm({ initial, onSaved, onCancel }) {
     if (state.uploading) return
     setState((current) => ({ ...current, loading: true, error: '' }))
     const coverImage = form.media.find((item) => item.type === 'image')?.url || ''
-    const payload = { ...form, image_url: coverImage }
+    const payload = {
+      ...form,
+      price_quarterly: form.price_quarterly === '' ? null : Number(form.price_quarterly),
+      image_url: coverImage,
+    }
     try {
       const response = initial
         ? await api.put(`/rooms/${initial.id}`, payload)
@@ -154,6 +160,24 @@ function RoomForm({ initial, onSaved, onCancel }) {
           />
         </label>
         <label>
+          Harga paket 3 bulan (opsional)
+          <input
+            type="number"
+            min="1"
+            value={form.price_quarterly}
+            onChange={(event) =>
+              setForm({
+                ...form,
+                price_quarterly: event.target.value === '' ? '' : Number(event.target.value),
+              })
+            }
+            placeholder="4200000"
+          />
+        </label>
+      </div>
+
+      <div className="form-row">
+        <label>
           Ukuran
           <input
             value={form.size_sqm}
@@ -161,18 +185,17 @@ function RoomForm({ initial, onSaved, onCancel }) {
             required
           />
         </label>
+        <label>
+          Status
+          <select
+            value={form.status}
+            onChange={(event) => setForm({ ...form, status: event.target.value })}
+          >
+            <option value="AVAILABLE">Tersedia</option>
+            <option value="OCCUPIED">Terisi</option>
+          </select>
+        </label>
       </div>
-
-      <label>
-        Status
-        <select
-          value={form.status}
-          onChange={(event) => setForm({ ...form, status: event.target.value })}
-        >
-          <option value="AVAILABLE">Tersedia</option>
-          <option value="OCCUPIED">Terisi</option>
-        </select>
-      </label>
 
       <label>
         Fasilitas

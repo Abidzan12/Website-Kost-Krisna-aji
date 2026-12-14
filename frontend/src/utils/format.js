@@ -1,11 +1,11 @@
 import { rooms as fallbackRooms } from '../data/rooms.js'
 
-const rawApiBase =
+export const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
   'http://localhost:3001/api/v1'
 
-const mediaOrigin = rawApiBase.replace(/\/api\/v1\/?$/, '')
+const mediaOrigin = API_BASE_URL.replace(/\/api\/v1\/?$/, '')
 
 export function resolveMediaUrl(url) {
   if (!url) return ''
@@ -18,10 +18,17 @@ export const formatPrice = (value) => new Intl.NumberFormat('id-ID').format(Numb
 export const todayIso = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10)
 
 export function addMonthsIso(dateString, months = 1) {
-  const base = dateString ? new Date(`${dateString}T00:00:00Z`) : new Date()
-  if (Number.isNaN(base.getTime())) return todayIso()
-  base.setUTCMonth(base.getUTCMonth() + months)
-  return base.toISOString().slice(0, 10)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString || '').slice(0, 10))
+  if (!match) return todayIso()
+  const year = Number(match[1])
+  const monthIndex = Number(match[2]) - 1 + months
+  const day = Number(match[3])
+  const target = new Date(Date.UTC(year, monthIndex, 1))
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate()
+  target.setUTCDate(Math.min(day, lastDay))
+  return target.toISOString().slice(0, 10)
 }
 
 export function roomFromApi(room) {

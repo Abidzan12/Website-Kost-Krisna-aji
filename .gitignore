@@ -5,6 +5,10 @@ dist/
 .env.*.local
 backend/uploads/*
 !backend/uploads/.gitkeep
+ai-service/.venv/
+ai-service/.env
+ai-service/.rag_cache/
+ai-service/__pycache__/
 .opencode/
 .impeccable/
 .agents/

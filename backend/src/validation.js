@@ -17,12 +17,17 @@ const uuid = Joi.string()
 
 const todayJakarta = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10)
 
-const imageUrl = Joi.string()
+const isValidIsoDate = (value) => {
+  const parsed = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
+const safeMediaUrl = Joi.string()
   .trim()
   .max(500)
   .custom((value, helpers) => {
     if (!value) return value
-    if (value.startsWith('/')) return value
+    if (value.startsWith('/') && !value.startsWith('//')) return value
     try {
       const parsed = new URL(value)
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return value
@@ -31,10 +36,11 @@ const imageUrl = Joi.string()
     }
     return helpers.error('string.uri')
   })
-  .allow('', null)
   .messages({
     'string.uri': 'URL foto harus berupa alamat http/https atau path gambar yang valid',
   })
+
+const imageUrl = safeMediaUrl.allow('', null)
 
 export const schemas = {
   roomQuery: Joi.object({
@@ -59,10 +65,15 @@ export const schemas = {
     whatsapp_number: whatsapp.required(),
     planned_date: Joi.string()
       .pattern(/^\d{4}-\d{2}-\d{2}$/)
-      .custom((value, helpers) => (value < todayJakarta() ? helpers.error('date.min') : value))
+      .custom((value, helpers) => {
+        if (!isValidIsoDate(value)) return helpers.error('date.base')
+        if (value < todayJakarta()) return helpers.error('date.min')
+        return value
+      })
       .required()
       .messages({
         'string.pattern.base': 'Format tanggal rencana harus YYYY-MM-DD',
+        'date.base': 'Tanggal rencana tidak valid di kalender',
         'date.min': 'Tanggal rencana tidak boleh sebelum hari ini',
         'any.required': 'Tanggal rencana wajib diisi',
       }),
@@ -115,6 +126,9 @@ export const schemas = {
       'number.positive': 'Harga per bulan harus lebih dari 0',
       'any.required': 'Harga per bulan wajib diisi',
     }),
+    price_quarterly: Joi.number().integer().positive().allow(null).messages({
+      'number.positive': 'Harga paket 3 bulan harus lebih dari 0',
+    }),
     status: Joi.string().valid('AVAILABLE', 'OCCUPIED').default('AVAILABLE'),
     size_sqm: Joi.string().trim().max(20).required().messages({
       'string.empty': 'Ukuran kamar wajib diisi',
@@ -126,7 +140,7 @@ export const schemas = {
     media: Joi.array()
       .items(
         Joi.object({
-          url: imageUrl.required(),
+          url: safeMediaUrl.min(1).required(),
           type: Joi.string().valid('image', 'video').required(),
         }),
       )

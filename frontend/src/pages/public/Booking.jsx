@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Copy, MessageCircle, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Copy, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { api, apiFieldErrors, apiMessage } from '../../api'
 import { Alert } from '../../components/Alert'
 import { PageFrame } from '../../components/PageFrame'
@@ -23,7 +23,7 @@ const WHATSAPP_PATTERN = /^(\+62|62|0)8[1-9][0-9]{7,11}$/
 
 export function Booking() {
   const { roomId } = useParams()
-  const { rooms, loading } = useRooms()
+  const { rooms, loading, isFallback, error: roomsError, reload } = useRooms()
   const today = todayIso()
   const errorSummaryRef = useRef(null)
 
@@ -170,6 +170,16 @@ export function Booking() {
 
   const submit = async (event) => {
     event.preventDefault()
+    if (loading || isFallback || !targetRoom) {
+      setState({
+        loading: false,
+        error: 'Data kamar langsung dari server belum tersedia. Muat ulang halaman sebelum mengirim pengajuan.',
+        fieldErrors: {},
+        success: null,
+      })
+      focusSummary()
+      return
+    }
     const clientErrors = validateClient()
     if (Object.keys(clientErrors).length) {
       setState({
@@ -242,6 +252,18 @@ export function Booking() {
         </div>
 
         <form className="booking-form" onSubmit={submit} noValidate>
+          {isFallback && (
+            <div className="preview-alert-row">
+              <Alert type="info">
+                {roomsError ||
+                  'Koneksi ke server belum aktif. Pengajuan sementara dinonaktifkan sampai data kamar berhasil dimuat.'}
+              </Alert>
+              <button type="button" className="button secondary" onClick={reload}>
+                <RefreshCw size={15} aria-hidden="true" /> Muat ulang
+              </button>
+            </div>
+          )}
+
           {activeFieldErrors.length > 0 ? (
             <div className="error-summary" role="alert" tabIndex={-1} ref={errorSummaryRef}>
               <strong>Ada isian yang perlu diperbaiki:</strong>
@@ -386,7 +408,7 @@ export function Booking() {
             />
           </label>
 
-          <button className="button primary" disabled={state.loading} type="submit">
+          <button className="button primary" disabled={state.loading || isFallback} type="submit">
             {state.loading ? 'Memproses pengajuan...' : 'Kirim pengajuan'}{' '}
             {!state.loading && <ArrowRight size={17} aria-hidden="true" />}
           </button>

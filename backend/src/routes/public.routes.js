@@ -1,5 +1,5 @@
 import express from 'express'
-import { database, failure, success } from '../http.js'
+import { database, failure, rateLimit, success } from '../http.js'
 import { createBooking } from '../services/booking.service.js'
 import { processChatMessage } from '../services/chat.service.js'
 import { schemas, validate } from '../validation.js'
@@ -54,8 +54,20 @@ export function createPublicRouter({ dbPool, env, httpClient }) {
     }),
   )
 
+  const bookingLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    message: 'Terlalu banyak pengajuan dalam waktu singkat. Coba lagi beberapa menit lagi',
+  })
+  const chatLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 40,
+    message: 'Terlalu banyak pesan chat. Tunggu sebentar lalu coba lagi',
+  })
+
   router.post(
     '/bookings',
+    bookingLimiter,
     validate(schemas.booking),
     database(dbPool, async (request, response) => {
       const booking = await createBooking(dbPool, request.body)
@@ -63,7 +75,7 @@ export function createPublicRouter({ dbPool, env, httpClient }) {
     }),
   )
 
-  router.post('/chat', validate(schemas.chat), async (request, response, next) => {
+  router.post('/chat', chatLimiter, validate(schemas.chat), async (request, response, next) => {
     try {
       const result = await processChatMessage({
         sessionId: request.body.session_id,

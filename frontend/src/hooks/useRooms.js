@@ -23,9 +23,10 @@ const fallbackSummary = {
 
 export function useRooms({ status = '', search = '' } = {}) {
   const [state, setState] = useState({
-    rooms: fallbackRooms,
-    summary: fallbackSummary,
+    rooms: [],
+    summary: { total: 0, available: 0, occupied: 0 },
     loading: true,
+    isFallback: false,
     error: '',
   })
 
@@ -51,6 +52,7 @@ export function useRooms({ status = '', search = '' } = {}) {
             occupied: rawRooms.filter((room) => room.status === 'OCCUPIED').length,
           },
           loading: false,
+          isFallback: false,
           error: '',
         }
       } catch (err) {
@@ -78,6 +80,7 @@ export function useRooms({ status = '', search = '' } = {}) {
         rooms: filterFallbackRooms({ status: status === 'ALL' ? '' : status, search }),
         summary: fallbackSummary,
         loading: false,
+        isFallback: true,
         error: buildErrorMessage(err),
       })
     }
@@ -95,6 +98,7 @@ export function useRooms({ status = '', search = '' } = {}) {
             rooms: filterFallbackRooms({ status: status === 'ALL' ? '' : status, search }),
             summary: fallbackSummary,
             loading: false,
+            isFallback: true,
             error: buildErrorMessage(err),
           })
         }

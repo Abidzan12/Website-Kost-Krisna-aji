@@ -22,7 +22,7 @@ export function buildMockChatReply(message, roomStats = null) {
     return {
       intent: 'fasilitas',
       reply:
-        'Kamar dilengkapi AC 1 PK, Wi-Fi 100 Mbps, TV, kasur double bed, kamar mandi dalam, meja, dan lemari. Tersedia juga dapur bersama serta area parkir motor dan mobil.',
+        'Kamar dilengkapi AC 1 PK, Wi-Fi 50 Mbps, TV, kasur double bed, kamar mandi dalam, meja, dan lemari. Tersedia juga dapur bersama serta area parkir motor dan mobil.',
       is_out_of_context: false,
     }
   }
@@ -65,21 +65,22 @@ async function fetchRoomStats(dbPool) {
   }
 }
 
-async function callAiService({ sessionId, message, env, httpClient }) {
+async function callAiService({ sessionId, message, availableRooms, env, httpClient }) {
   const baseUrl = String(env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '')
   const configuredPath = env.AI_CHAT_ENDPOINT || '/api/v1/chat'
   const candidateUrls = configuredPath.startsWith('http')
     ? [configuredPath]
     : Array.from(new Set([`${baseUrl}${configuredPath}`, `${baseUrl}/predict`, `${baseUrl}/chat`]))
 
+  const requestBody = { session_id: sessionId, message }
+  if (typeof availableRooms === 'number') {
+    requestBody.available_rooms = availableRooms
+  }
+
   let lastError = null
   for (const url of candidateUrls) {
     try {
-      const response = await httpClient.post(
-        url,
-        { session_id: sessionId, message },
-        { timeout: 10000 },
-      )
+      const response = await httpClient.post(url, requestBody, { timeout: 20000 })
       const payload = response.data?.data || response.data
       const reply = payload?.reply || payload?.bot_reply
       if (!reply) throw new Error('Respons AI tidak memiliki reply')
@@ -105,13 +106,19 @@ export async function processChatMessage({
 }) {
   let answer
   let isFallback = false
+  const roomStats = await fetchRoomStats(dbPool)
 
   if (String(env.AI_MOCK_MODE).toLowerCase() === 'true') {
-    const roomStats = await fetchRoomStats(dbPool)
     answer = buildMockChatReply(message, roomStats)
   } else {
     try {
-      answer = await callAiService({ sessionId, message, env, httpClient })
+      answer = await callAiService({
+        sessionId,
+        message,
+        availableRooms: roomStats?.available_rooms,
+        env,
+        httpClient,
+      })
     } catch {
       answer = {
         intent: 'fallback',

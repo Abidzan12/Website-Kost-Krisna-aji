@@ -1,11 +1,7 @@
 import axios from 'axios'
+import { API_BASE_URL } from './utils/format'
 
-const baseURL =
-  import.meta.env.VITE_API_URL ||
-  import.meta.env.VITE_API_BASE_URL ||
-  'http://localhost:3001/api/v1'
-
-export const api = axios.create({ baseURL, timeout: 20000 })
+export const api = axios.create({ baseURL: API_BASE_URL, timeout: 20000 })
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('kka_admin_token')

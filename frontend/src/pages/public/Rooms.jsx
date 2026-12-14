@@ -20,7 +20,7 @@ import { buildPublicWhatsAppUrl } from '../../utils/whatsapp'
 
 const DEFAULT_FEATURES = [
   'AC 1 PK',
-  'Wi-Fi 100 Mbps',
+  'Wi-Fi 50 Mbps',
   'TV',
   'Double bed',
   'Kamar mandi dalam',
@@ -28,7 +28,7 @@ const DEFAULT_FEATURES = [
 ]
 
 export function Rooms() {
-  const { rooms, loading, error, reload } = useRooms()
+  const { rooms, loading, isFallback, error, reload } = useRooms()
 
   const primaryRoom = useMemo(() => {
     if (!rooms.length) return null
@@ -42,7 +42,7 @@ export function Rooms() {
   const facilities = primaryRoom?.features?.length ? primaryRoom.features : DEFAULT_FEATURES
   const description =
     primaryRoom?.description ||
-    'Unit Standard AC siap huni dengan pencahayaan alami, perabot lengkap, Wi-Fi cepat 100 Mbps, dan kamar mandi dalam pribadi.'
+    'Unit Standard AC siap huni dengan pencahayaan alami, perabot lengkap, Wi-Fi cepat 50 Mbps, dan kamar mandi dalam pribadi.'
   const photoSrc =
     primaryRoom?.image && !primaryRoom.image.includes('images.unsplash.com')
       ? primaryRoom.image
@@ -112,7 +112,7 @@ export function Rooms() {
                 <Maximize2 size={14} aria-hidden="true" /> Ukuran {roomSize}
               </span>
               <span>
-                <Wifi size={14} aria-hidden="true" /> Wi-Fi 100 Mbps
+                <Wifi size={14} aria-hidden="true" /> Wi-Fi 50 Mbps
               </span>
               <span>
                 <Clock size={14} aria-hidden="true" /> Survei 09.00 – 17.00 WIB
@@ -138,6 +138,11 @@ export function Rooms() {
               <Link className="button primary" to="/book">
                 Booking / Jadwalkan Survei <ArrowRight size={16} aria-hidden="true" />
               </Link>
+              {primaryRoom?.id && !isFallback && (
+                <Link className="button secondary" to={`/rooms/${primaryRoom.id}`}>
+                  Lihat detail &amp; galeri unit
+                </Link>
+              )}
               <a
                 className="button secondary"
                 href={buildPublicWhatsAppUrl('inquiry')}

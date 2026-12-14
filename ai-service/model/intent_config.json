@@ -1,0 +1,6 @@
+{
+  "konfigurasi": "D_SVM_word+char",
+  "data_latih": "FAQ+variasi",
+  "stem": false,
+  "threshold": 0.68
+}

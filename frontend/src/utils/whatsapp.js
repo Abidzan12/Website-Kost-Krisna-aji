@@ -1,4 +1,4 @@
-import { formatPrice } from './format'
+import { formatPrice } from './format.js'
 
 export const KOST_WHATSAPP_NUMBER = '6282199269238'
 export const KOST_WHATSAPP_DISPLAY = '+62 821-9926-9238'
