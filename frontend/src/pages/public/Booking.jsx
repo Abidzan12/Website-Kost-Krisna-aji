@@ -219,7 +219,7 @@ export function Booking() {
   const photoSrc =
     showcaseRoom?.image && !showcaseRoom.image.includes('images.unsplash.com')
       ? showcaseRoom.image
-      : '/assets/plates/room-thumb-1.png'
+      : '/assets/kost/kamar-ac-meja.jpg'
 
   return (
     <PageFrame>

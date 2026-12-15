@@ -89,55 +89,58 @@ export function ChatbotWidget({ open: controlledOpen, onOpenChange }) {
         )}
       </button>
 
-      {isOpen && (
-        <section className="chatbot-panel" aria-label="Asisten Kost Krisna Aji">
-          <header>
-            <div>
-              <strong>Asisten Kost Krisna Aji</strong>
-              <small>Siap membantu pertanyaan umum</small>
-            </div>
-            <button type="button" aria-label="Tutup asisten AI" onClick={() => setOpen(false)}>
-              <X size={17} aria-hidden="true" />
-            </button>
-          </header>
-
-          <div className="chatbot-messages" aria-live="polite">
-            {messages.map((item, index) => (
-              <p className={item.role} key={`${item.role}-${index}`}>
-                {item.text}
-              </p>
-            ))}
-            {loading && <p className="bot typing">Mengirim pesan ke asisten AI...</p>}
-            <div ref={messagesEndRef} />
+      <section
+        className={isOpen ? 'chatbot-panel open' : 'chatbot-panel'}
+        aria-label="Asisten Kost Krisna Aji"
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+      >
+        <header>
+          <div>
+            <strong>Asisten Kost Krisna Aji</strong>
+            <small>Siap membantu pertanyaan umum</small>
           </div>
+          <button type="button" aria-label="Tutup asisten AI" onClick={() => setOpen(false)}>
+            <X size={17} aria-hidden="true" />
+          </button>
+        </header>
 
-          <div className="quick-replies">
-            {QUICK_REPLIES.map((reply) => (
-              <button key={reply} type="button" disabled={loading} onClick={() => send(reply)}>
-                {reply}
-              </button>
-            ))}
-          </div>
+        <div className="chatbot-messages" aria-live="polite">
+          {messages.map((item, index) => (
+            <p className={item.role} key={`${item.role}-${index}`}>
+              {item.text}
+            </p>
+          ))}
+          {loading && <p className="bot typing">Mengirim pesan ke asisten AI...</p>}
+          <div ref={messagesEndRef} />
+        </div>
 
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              send()
-            }}
-          >
-            <input
-              ref={inputRef}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder="Tulis pertanyaan..."
-              aria-label="Pesan untuk asisten"
-            />
-            <button type="submit" disabled={loading || !message.trim()} aria-label="Kirim pesan">
-              <ArrowRight size={17} aria-hidden="true" />
+        <div className="quick-replies">
+          {QUICK_REPLIES.map((reply) => (
+            <button key={reply} type="button" disabled={loading} onClick={() => send(reply)}>
+              {reply}
             </button>
-          </form>
-        </section>
-      )}
+          ))}
+        </div>
+
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            send()
+          }}
+        >
+          <input
+            ref={inputRef}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            placeholder="Tulis pertanyaan..."
+            aria-label="Pesan untuk asisten"
+          />
+          <button type="submit" disabled={loading || !message.trim()} aria-label="Kirim pesan">
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </form>
+      </section>
     </div>
   )
 }

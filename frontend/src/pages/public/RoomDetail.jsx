@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Film } from 'lucide-react'
 import { PageFrame } from '../../components/PageFrame'
 import { RoomPhoto } from '../../components/RoomPhoto'
+import { KOST_GALLERY } from '../../data/rooms'
 import { useRooms } from '../../hooks/useRooms'
 import { formatPrice } from '../../utils/format'
 
@@ -25,7 +26,7 @@ export function RoomDetail() {
   const gallery =
     Array.isArray(room.media) && room.media.length > 0
       ? room.media
-      : [{ url: room.image, type: 'image' }]
+      : KOST_GALLERY
   const safeIndex = activeIndex < gallery.length ? activeIndex : 0
   const activeMedia = gallery[safeIndex]
 
@@ -49,8 +50,9 @@ export function RoomDetail() {
               ) : (
                 <RoomPhoto
                   src={activeMedia.url}
-                  alt={`Interior kamar ${room.number}`}
+                  alt={activeMedia.alt || `Interior kamar ${room.number}`}
                   roomNumber={room.number}
+                  style={activeMedia.position ? { objectPosition: activeMedia.position } : undefined}
                 />
               )}
             </div>

@@ -56,6 +56,42 @@
   --font-display: var(--font-sans);
 }
 
+.app-shell {
+  --bg-ground: #FAF6F0;
+  --bg-surface: #FFFFFF;
+  --bg-surface-muted: #F2ECE2;
+  --ink-primary: #1F1B16;
+  --ink-secondary: #4A4238;
+  --ink-muted: #665C50;
+  --accent-olive: #2E5A44;
+  --accent-olive-hover: #234634;
+  --accent-olive-soft: #EAF2ED;
+  --accent-olive-line: #C2D8CA;
+  --accent-emerald: #236B43;
+  --accent-emerald-soft: #E8F4EC;
+  --accent-amber: #9A4E12;
+  --accent-amber-soft: #FDF3E7;
+  --accent-amber-line: #ECCEA8;
+  --hairline: #E6DDD0;
+  --focus-ring: #2E5A44;
+  --paper: var(--bg-ground);
+  --surface: var(--bg-surface);
+  --surface-muted: var(--bg-surface-muted);
+  --ink: var(--ink-primary);
+  --muted: var(--ink-muted);
+  --line: var(--hairline);
+  --line-warm: var(--hairline);
+  --gold: var(--accent-amber);
+  --accent-blue: var(--accent-olive);
+  --blue: var(--accent-olive);
+  --success: #236B43;
+  --success-bg: #E8F4EC;
+  --success-line: #C2D8CA;
+  --info: #9A4E12;
+  --info-bg: #FDF3E7;
+  --info-line: #ECCEA8;
+}
+
 *,
 *::before,
 *::after {

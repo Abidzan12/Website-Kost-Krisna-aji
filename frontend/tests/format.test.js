@@ -26,7 +26,7 @@ test('roomFromApi maps database fields and provides fallback image & facilities'
   assert.equal(mapped.number, '1')
   assert.equal(mapped.priceQuarterly, 4200000)
   assert.deepEqual(mapped.features, [])
-  assert.ok(mapped.image.startsWith('/assets/plates/'))
+  assert.ok(mapped.image.startsWith('/assets/kost/'))
 })
 
 test('WhatsApp helpers normalize Indonesian phone numbers and build wa.me links', () => {

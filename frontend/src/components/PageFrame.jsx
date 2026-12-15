@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, BedDouble, Menu, MessageCircle, X } from 'lucide-react'
-import { ChatbotWidget } from './ChatbotWidget'
+import { ArrowRight, BedDouble, Clock, MapPin, Menu, MessageCircle, X } from 'lucide-react'
+import { KOST_INFO } from '../data/rooms'
 import { buildPublicWhatsAppUrl, KOST_WHATSAPP_DISPLAY } from '../utils/whatsapp'
+import { ChatbotWidget } from './ChatbotWidget'
 
 function Header() {
   const [open, setOpen] = useState(false)
@@ -25,8 +26,8 @@ function Header() {
           <BedDouble size={20} aria-hidden="true" />
         </span>
         <span>
-          Kost Krisna Aji
-          <small>Hunian nyaman di Sleman</small>
+          {KOST_INFO.name}
+          <small>Kost Khusus Putra · Sleman</small>
         </span>
       </Link>
 
@@ -47,7 +48,7 @@ function Header() {
           to="/"
           onClick={close}
         >
-          Tentang kami
+          Beranda
         </Link>
         <Link
           className={location.pathname.startsWith('/rooms') ? 'current' : ''}
@@ -65,8 +66,13 @@ function Header() {
         >
           Lokasi
         </Link>
-        <Link className="nav-cta" to="/admin/login" onClick={close}>
-          Kelola <ArrowRight size={16} aria-hidden="true" />
+        <Link
+          className={location.pathname.startsWith('/book') ? 'nav-cta current' : 'nav-cta'}
+          aria-current={location.pathname.startsWith('/book') ? 'page' : undefined}
+          to="/book"
+          onClick={close}
+        >
+          Booking / Survei <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </nav>
     </header>
@@ -82,28 +88,75 @@ export function PageFrame({ children, chatOpen, onChatOpenChange }) {
       <Header />
       <main id="main-content">{children}</main>
       <ChatbotWidget open={chatOpen} onOpenChange={onChatOpenChange} />
-      <footer>
-        <Link className="brand" to="/">
-          <span className="brand-mark">
-            <BedDouble size={20} aria-hidden="true" />
-          </span>
-          <span>
-            Kost Krisna Aji
-            <small>Hunian nyaman di Sleman</small>
-          </span>
-        </Link>
-        <div className="footer-contact">
-          <a
-            href={buildPublicWhatsAppUrl('inquiry')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="footer-wa-link"
-          >
-            <MessageCircle size={15} aria-hidden="true" />
-            WhatsApp: {KOST_WHATSAPP_DISPLAY}
-          </a>
-          <span>Jl. Kaliurang, Dayu, Sleman</span>
-          <span>© 2026 Kost Krisna Aji</span>
+      <footer className="site-footer">
+        <div className="footer-grid">
+          <div className="footer-brand">
+            <Link className="brand" to="/">
+              <span className="brand-mark">
+                <BedDouble size={20} aria-hidden="true" />
+              </span>
+              <span>
+                {KOST_INFO.name}
+                <small>Kost Khusus Putra · Sleman</small>
+              </span>
+            </Link>
+            <span className="footer-badge">{KOST_INFO.segment}</span>
+            <p className="footer-summary">
+              {KOST_INFO.totalUnits} kamar {KOST_INFO.roomType} ({KOST_INFO.roomSize}) dengan Wi-Fi
+              50 Mbps, akses penghuni 24 jam, CCTV 24 jam, serta parkir motor dan mobil.
+            </p>
+            <p className="footer-copyright">© 2026 {KOST_INFO.name}</p>
+          </div>
+
+          <div className="footer-col">
+            <h2>Navigasi</h2>
+            <ul className="footer-nav-list">
+              <li>
+                <Link to="/">Beranda</Link>
+              </li>
+              <li>
+                <Link to="/rooms">Kamar</Link>
+              </li>
+              <li>
+                <Link to="/lokasi">Lokasi</Link>
+              </li>
+              <li>
+                <Link to="/book">Booking / Survei</Link>
+              </li>
+              <li>
+                <Link className="footer-admin-link" to="/admin/login">
+                  Admin Login
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h2>Kontak &amp; Survei</h2>
+            <ul className="footer-info-list">
+              <li>
+                <a
+                  href={buildPublicWhatsAppUrl('inquiry')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-wa-link"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  <span>WhatsApp: {KOST_WHATSAPP_DISPLAY}</span>
+                </a>
+              </li>
+              <li>
+                <MapPin size={16} aria-hidden="true" />
+                <span>{KOST_INFO.addressFull}</span>
+              </li>
+              <li>
+                <Clock size={16} aria-hidden="true" />
+                <span>
+                  Jam survei: {KOST_INFO.surveyDays}, {KOST_INFO.surveyHours}
+                </span>
+              </li>
+            </ul>
+          </div>
         </div>
       </footer>
     </div>
