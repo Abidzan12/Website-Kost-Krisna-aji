@@ -17,6 +17,7 @@ export function createApp({
   uploadsDir = defaultUploadsDir,
 } = {}) {
   const app = express()
+  app.set('trust proxy', 1)
   const api = '/api/v1'
 
   const configuredOrigins = String(env.FRONTEND_URL || 'http://localhost:5173')

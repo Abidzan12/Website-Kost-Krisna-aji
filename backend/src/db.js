@@ -6,6 +6,7 @@ if (!process.env.NODE_TEST_CONTEXT && !process.execArgv.includes('--test')) {
 }
 
 const { Pool } = pg
+pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value)
 
 export const pool = process.env.DATABASE_URL
   ? new Pool({

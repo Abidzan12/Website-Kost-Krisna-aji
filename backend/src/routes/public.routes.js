@@ -32,7 +32,10 @@ export function createPublicRouter({ dbPool, env, httpClient }) {
       }
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
       const [result, summary] = await Promise.all([
-        dbPool.query(`SELECT * FROM rooms ${where} ORDER BY room_number`, values),
+        dbPool.query(
+          `SELECT * FROM rooms ${where} ORDER BY CASE WHEN room_number ~ '^[0-9]+$' THEN room_number::int ELSE 2147483647 END, room_number`,
+          values,
+        ),
         dbPool.query(
           "SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'AVAILABLE')::int AS available, COUNT(*) FILTER (WHERE status = 'OCCUPIED')::int AS occupied FROM rooms",
         ),

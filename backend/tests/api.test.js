@@ -453,10 +453,9 @@ test('POST /api/v1/uploads accepts image/video, rejects unsupported MIME, and sa
   }
 })
 
-test('DELETE /api/v1/rooms/:id blocks ACTIVE tenants, PENDING bookings, or payment history and removes room otherwise', async () => {
+test('DELETE /api/v1/rooms/:id blocks ACTIVE tenants or PENDING bookings and allows deleting unoccupied rooms while keeping payments via SET NULL', async () => {
   const executed = []
   let hasPending = true
-  let hasPayments = true
 
   const mockPool = {
     async connect() {
@@ -471,9 +470,6 @@ test('DELETE /api/v1/rooms/:id blocks ACTIVE tenants, PENDING bookings, or payme
           }
           if (sql.includes("status = 'PENDING'")) {
             return hasPending ? { rowCount: 1, rows: [{ id: BOOKING_1 }] } : { rowCount: 0, rows: [] }
-          }
-          if (sql.includes('FROM payments p JOIN tenants t')) {
-            return hasPayments ? { rowCount: 1, rows: [{ id: 'pay-1' }] } : { rowCount: 0, rows: [] }
           }
           if (sql.includes('DELETE FROM rooms')) {
             return { rowCount: 1, rows: [{ id: params[0] }] }
@@ -497,13 +493,6 @@ test('DELETE /api/v1/rooms/:id blocks ACTIVE tenants, PENDING bookings, or payme
     assert.equal(blockedPending.status, 409)
 
     hasPending = false
-    const blockedPayments = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    assert.equal(blockedPayments.status, 409)
-
-    hasPayments = false
     const deleted = await fetch(`${baseUrl}/api/v1/rooms/${ROOM_A01}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },

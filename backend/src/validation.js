@@ -22,6 +22,14 @@ const isValidIsoDate = (value) => {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
+const isoDate = Joi.string()
+  .pattern(/^\d{4}-\d{2}-\d{2}$/)
+  .custom((value, helpers) => (!isValidIsoDate(value) ? helpers.error('date.base') : value))
+  .messages({
+    'string.pattern.base': 'Format tanggal harus YYYY-MM-DD',
+    'date.base': 'Tanggal tidak valid di kalender',
+  })
+
 const safeMediaUrl = Joi.string()
   .trim()
   .max(500)
@@ -152,8 +160,8 @@ export const schemas = {
       'any.only': 'Status harus APPROVED atau REJECTED',
       'any.required': 'Status pengajuan wajib diisi',
     }),
-    entry_date: Joi.date().iso().optional(),
-    due_date: Joi.date().iso().optional(),
+    entry_date: isoDate.optional(),
+    due_date: isoDate.optional(),
   }),
   bookingQuery: Joi.object({
     status: Joi.string().valid('PENDING', 'APPROVED', 'REJECTED'),
@@ -180,13 +188,20 @@ export const schemas = {
       'any.required': 'Nama penyewa wajib diisi',
     }),
     whatsapp_number: whatsapp.required(),
-    entry_date: Joi.date().iso().required().messages({
+    entry_date: isoDate.required().messages({
       'any.required': 'Tanggal masuk wajib diisi',
     }),
-    due_date: Joi.date().iso().min(Joi.ref('entry_date')).required().messages({
-      'date.min': 'Tanggal jatuh tempo tidak boleh sebelum tanggal masuk',
-      'any.required': 'Tanggal jatuh tempo wajib diisi',
-    }),
+    due_date: isoDate
+      .custom((value, helpers) => {
+        const entry = helpers.state.ancestors?.[0]?.entry_date
+        if (entry && value < entry) return helpers.error('date.min')
+        return value
+      })
+      .required()
+      .messages({
+        'date.min': 'Tanggal jatuh tempo tidak boleh sebelum tanggal masuk',
+        'any.required': 'Tanggal jatuh tempo wajib diisi',
+      }),
     rent_amount: Joi.number().integer().positive().required().messages({
       'number.positive': 'Nominal sewa harus lebih dari 0',
       'any.required': 'Nominal sewa wajib diisi',
@@ -194,7 +209,7 @@ export const schemas = {
     payment_status: Joi.string().valid('PAID', 'DUE_SOON', 'OVERDUE').default('PAID'),
   }),
   tenantUpdate: Joi.object({
-    due_date: Joi.date().iso(),
+    due_date: isoDate,
     payment_status: Joi.string().valid('PAID', 'DUE_SOON', 'OVERDUE'),
     lease_status: Joi.string().valid('ACTIVE', 'ENDED'),
   }).min(1),

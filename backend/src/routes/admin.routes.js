@@ -247,17 +247,13 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
         )
         if (!existing.rowCount) return null
 
-        const [activeTenant, pendingBooking, paymentHistory] = await Promise.all([
+        const [activeTenant, pendingBooking] = await Promise.all([
           client.query(
             "SELECT id FROM tenants WHERE room_id = $1 AND lease_status = 'ACTIVE' LIMIT 1",
             [request.params.id],
           ),
           client.query(
             "SELECT id FROM bookings WHERE room_id = $1 AND status = 'PENDING' LIMIT 1",
-            [request.params.id],
-          ),
-          client.query(
-            'SELECT p.id FROM payments p JOIN tenants t ON t.id = p.tenant_id WHERE t.room_id = $1 LIMIT 1',
             [request.params.id],
           ),
         ])
@@ -269,12 +265,6 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
           throw new HttpError(
             409,
             'Kamar tidak dapat dihapus karena masih memiliki pengajuan booking yang menunggu konfirmasi',
-          )
-        }
-        if (paymentHistory.rowCount) {
-          throw new HttpError(
-            409,
-            'Kamar tidak dapat dihapus karena masih memiliki riwayat pembayaran',
           )
         }
 
