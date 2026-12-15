@@ -1,0 +1,7 @@
+.venv
+.env
+.env.*
+.rag_cache
+__pycache__
+*.pyc
+pipeline_intent.ipynb

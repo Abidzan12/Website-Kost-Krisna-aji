@@ -11,7 +11,10 @@ pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value)
 export const pool = process.env.DATABASE_URL
   ? new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.NODE_ENV === 'production',
+      ssl:
+        process.env.DATABASE_SSL === 'false'
+          ? false
+          : process.env.NODE_ENV === 'production',
       connectionTimeoutMillis: 15000,
       idleTimeoutMillis: 30000,
     })
