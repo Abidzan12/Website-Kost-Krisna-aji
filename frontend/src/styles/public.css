@@ -2509,6 +2509,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 360px;
   background: var(--bg-surface-muted);
 }
@@ -2611,6 +2612,7 @@
 }
 
 .single-room-body {
+  min-width: 0;
   padding: clamp(24px, 3vw, 36px);
   display: flex;
   flex-direction: column;
@@ -2731,7 +2733,7 @@
 
 @media (max-width: 820px) {
   .single-room-showcase {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .single-room-media {

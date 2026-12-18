@@ -77,10 +77,16 @@ async function callAiService({ sessionId, message, availableRooms, env, httpClie
     requestBody.available_rooms = availableRooms
   }
 
+  // Total timeout kept strictly below the frontend's 20s axios timeout so fallback reaches the UI.
+  const totalTimeoutMs = Number(env.AI_TIMEOUT_MS) || 12000
+  const deadline = Date.now() + totalTimeoutMs
+
   let lastError = null
   for (const url of candidateUrls) {
+    const remainingMs = deadline - Date.now()
+    if (remainingMs <= 0) break
     try {
-      const response = await httpClient.post(url, requestBody, { timeout: 20000 })
+      const response = await httpClient.post(url, requestBody, { timeout: remainingMs })
       const payload = response.data?.data || response.data
       const reply = payload?.reply || payload?.bot_reply
       if (!reply) throw new Error('Respons AI tidak memiliki reply')
@@ -91,7 +97,8 @@ async function callAiService({ sessionId, message, availableRooms, env, httpClie
       }
     } catch (error) {
       lastError = error
-      if (error?.response?.status && error.response.status !== 404) break
+      // Only try alternate endpoint paths on 404; network errors and timeouts should fail fast.
+      if (error?.response?.status !== 404) break
     }
   }
   throw lastError || new Error('Layanan AI tidak dapat dihubungi')

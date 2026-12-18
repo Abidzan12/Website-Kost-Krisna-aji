@@ -92,12 +92,16 @@ test('POST /api/v1/chat works in AI_MOCK_MODE=true even when database pool is nu
 })
 
 test('POST /api/v1/chat returns graceful Indonesian fallback when AI service fails', async () => {
+  const calls = []
   const app = createApp({
     dbPool: null,
     env: { AI_MOCK_MODE: 'false', AI_SERVICE_URL: 'http://127.0.0.1:9', FRONTEND_URL: 'http://localhost:5173' },
     httpClient: {
-      async post() {
-        throw new Error('ECONNREFUSED')
+      async post(url, _body, options) {
+        calls.push({ url, timeout: options?.timeout })
+        const error = new Error('timeout of 12000ms exceeded')
+        error.code = 'ECONNABORTED'
+        throw error
       },
     },
   })
@@ -112,6 +116,39 @@ test('POST /api/v1/chat returns graceful Indonesian fallback when AI service fai
     assert.equal(body.data.intent, 'fallback')
     assert.equal(body.data.is_fallback, true)
     assert.match(body.data.reply, /WhatsApp/i)
+    assert.equal(calls.length, 1)
+    assert.ok(calls[0].timeout > 0 && calls[0].timeout <= 12000)
+  })
+})
+
+test('POST /api/v1/chat retries alternate AI paths only on 404', async () => {
+  const urls = []
+  const app = createApp({
+    dbPool: null,
+    env: { AI_MOCK_MODE: 'false', AI_SERVICE_URL: 'http://ai.local:8000', FRONTEND_URL: 'http://localhost:5173' },
+    httpClient: {
+      async post(url) {
+        urls.push(url)
+        if (urls.length === 1) {
+          const error = new Error('Not Found')
+          error.response = { status: 404 }
+          throw error
+        }
+        return { data: { intent: 'lokasi', reply: 'Lokasi di Jl. Kaliurang.' } }
+      },
+    },
+  })
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/v1/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'sess_demo_3', message: 'Dimana lokasinya?' }),
+    })
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(body.data.is_fallback, false)
+    assert.equal(body.data.reply, 'Lokasi di Jl. Kaliurang.')
+    assert.deepEqual(urls, ['http://ai.local:8000/api/v1/chat', 'http://ai.local:8000/predict'])
   })
 })
 

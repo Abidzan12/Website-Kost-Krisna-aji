@@ -65,7 +65,10 @@ export function ChatbotWidget({ open: controlledOpen, onOpenChange }) {
         ...current,
         {
           role: 'bot',
-          text: apiMessage(error, 'Asisten sedang tidak dapat dihubungi. Silakan coba lagi.'),
+          text: apiMessage(
+            error,
+            'Layanan asisten sedang tidak dapat dihubungi. Silakan coba lagi atau hubungi pengelola melalui WhatsApp.',
+          ),
         },
       ])
     } finally {
