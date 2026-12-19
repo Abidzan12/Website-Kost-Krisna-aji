@@ -404,7 +404,7 @@ export function createAdminRouter({ dbPool, env, uploadsDir }) {
         const values = fields.map((field) => data[field])
         const assignments = fields.map((field, index) => `${field}=$${index + 1}`)
         if (becomingEnded) {
-          assignments.push("exit_date=COALESCE(exit_date, (NOW() AT TIME ZONE 'Asia/Jakarta')::date)")
+          assignments.push("exit_date=COALESCE(exit_date, GREATEST(entry_date, (NOW() AT TIME ZONE 'Asia/Jakarta')::date))")
         } else if (becomingActive) {
           assignments.push('exit_date=NULL')
         }

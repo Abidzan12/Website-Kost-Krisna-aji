@@ -369,6 +369,7 @@ test('Admin login, tenant check-out reverting room to AVAILABLE, and protected r
       body: JSON.stringify({ lease_status: 'ENDED' }),
     })
     assert.equal(checkoutRes.status, 200)
+    assert.ok(executed.some((q) => q.includes("GREATEST(entry_date, (NOW() AT TIME ZONE 'Asia/Jakarta')::date)")))
     assert.ok(executed.some((q) => q.includes("UPDATE rooms SET status='AVAILABLE'")))
 
     executed.length = 0
